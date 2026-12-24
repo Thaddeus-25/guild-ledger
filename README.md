@@ -9,6 +9,7 @@ A cozy pixel-art budgeting app. You run an adventurer's ledger: record the gold 
 | Ledger | Your list of income and expense entries |
 | Repeating entries | Rent, subscriptions, wages: entries the ledger adds by itself when they're due |
 | Coin Pouches | Categories, with optional monthly spending limits |
+| Guild report | Charts: spending by pouch for the month, and income against spending over six months |
 | Quests | Savings goals: put gold aside towards something and watch the bar fill |
 | Hearth | Your account and log out, settings, backups, reset |
 | Logbook stamps / Guild rank | Optional rewards: one stamp per day you record an entry |
@@ -114,6 +115,7 @@ lib/            logic with no screen code, each file with its own .test.ts
   calendar.ts     the date picker's calendar maths (weeks start on Sunday)
   amountPad.ts    the number pad's rules (2 decimals, $1,000,000 cap)
   validation.ts   checks for the entry and pouch forms
+  report.ts       the Guild report's numbers: spending by pouch, six-month trend
   quests.ts       savings goals: progress, and checking gold moved in or out
   recurring.ts    repeating entries: working out due dates and adding what's due
   split.ts        splitting one payment into several entries (the rest stays in the main pouch)
@@ -139,4 +141,4 @@ docs/superpowers/ the design spec and the step-by-step build plan
 ## Planned for later
 
 - **Working offline:** install it as an app on your phone, open it with no signal, and sync changes later.
-- Different limits for different months, charts, and a night theme.
+- Different limits for different months, and a night theme.

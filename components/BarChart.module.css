@@ -1,0 +1,47 @@
+.chart {
+  list-style: none;
+}
+
+/* label ........ amount
+   [=========bar        ] */
+.row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 12px;
+  align-items: center;
+  padding: 6px 0;
+}
+
+.label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.value {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.track {
+  grid-column: 1 / -1;
+  display: block;
+  padding: var(--px);
+  background: var(--wood-dark);
+}
+
+.bar {
+  display: block;
+  height: 12px;
+}
+
+.gold {
+  background: var(--gold);
+}
+
+.moss {
+  background: var(--moss);
+}

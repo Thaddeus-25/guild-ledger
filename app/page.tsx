@@ -64,6 +64,9 @@ export default function GuildHallPage() {
       <Link href="/ledger/new?from=/" className="button">
         + Record entry
       </Link>
+      <Link href="/report" className="button button-quiet">
+        Guild report
+      </Link>
 
       <div className={styles.columns}>
         <PixelPanel title="Pouch limits">
