@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatDay, formatMonth, monthOf, shiftMonth, todayISO } from "./dates";
+import { formatDay, formatMonth, isValidDate, monthOf, shiftMonth, todayISO } from "./dates";
 
 describe("todayISO", () => {
   it("uses the local calendar date, even late at night", () => {
@@ -25,5 +25,13 @@ describe("formatMonth and formatDay", () => {
   it("show friendly labels", () => {
     expect(formatMonth("2026-10")).toBe("October 2026");
     expect(formatDay("2026-10-05")).toBe("Oct 5");
+  });
+});
+
+describe("years before 1000", () => {
+  it("keeps 4 digits in the year, so the date stays valid", () => {
+    expect(todayISO(new Date(500, 0, 8))).toBe("0500-01-08");
+    expect(isValidDate(todayISO(new Date(500, 0, 8)))).toBe(true);
+    expect(shiftMonth("0500-12", 1)).toBe("0501-01");
   });
 });

@@ -9,9 +9,15 @@ function pad(n: number): string {
   return String(n).padStart(2, "0");
 }
 
+// Years are always written with 4 digits ("0500", not "500"), or a very
+// old date would no longer look like "YYYY-MM-DD" and fail isValidDate.
+function padYear(year: number): string {
+  return String(year).padStart(4, "0");
+}
+
 // Today's date on the user's calendar, e.g. "2026-10-29".
 export function todayISO(now: Date = new Date()): string {
-  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+  return `${padYear(now.getFullYear())}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
 }
 
 // True for real calendar days like "2026-02-28", false for "2026-02-30" or "soon".
@@ -41,7 +47,7 @@ export function shiftMonth(month: string, delta: number): string {
   const [year, monthNumber] = month.split("-").map(Number);
   // JavaScript rolls month 12 over to January of the next year for us.
   const shifted = new Date(year, monthNumber - 1 + delta, 1);
-  return `${shifted.getFullYear()}-${pad(shifted.getMonth() + 1)}`;
+  return `${padYear(shifted.getFullYear())}-${pad(shifted.getMonth() + 1)}`;
 }
 
 // "2026-10" -> "October 2026"
