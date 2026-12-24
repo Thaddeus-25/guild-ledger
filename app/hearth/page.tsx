@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import PixelCheckbox from "@/components/PixelCheckbox";
 import PixelPanel from "@/components/PixelPanel";
 import { useAuth } from "@/lib/AuthContext";
@@ -10,6 +10,7 @@ import { useLedger } from "@/lib/LedgerContext";
 import { forgetOldLedger, oldLedgerCounts } from "@/lib/oldLedger";
 import { createStarterData } from "@/lib/starterData";
 import { parseBackup } from "@/lib/storage";
+import { readTheme, saveTheme, subscribeToTheme } from "@/lib/theme";
 import { useOldLedger } from "@/lib/useOldLedger";
 import styles from "./hearth.module.css";
 
@@ -19,6 +20,9 @@ export default function HearthPage() {
   const { user, signOut } = useAuth();
   const { data, dirty, saving, importState, importOldLedger, dispatch } = useLedger();
   const oldLedger = useOldLedger();
+  // The theme lives outside React (in the browser's storage), so this
+  // hook subscribes to it. "day" is what the server pre-renders.
+  const theme = useSyncExternalStore(subscribeToTheme, readTheme, () => "day" as const);
   const [notice, setNotice] = useState<Notice>(null);
   const [addPressed, setAddPressed] = useState(false);
 
@@ -182,6 +186,20 @@ export default function HearthPage() {
             Restore from backup…
           </label>
         </div>
+      </PixelPanel>
+
+      <PixelPanel title="Look">
+        <PixelCheckbox
+          checked={theme === "night"}
+          onChange={(night) => saveTheme(night ? "night" : "day")}
+          describedBy="theme-help"
+        >
+          Night theme
+        </PixelCheckbox>
+        <p id="theme-help" className="field-hint">
+          Darker pages that are easier on the eyes after dark. This is remembered on this
+          device only.
+        </p>
       </PixelPanel>
 
       <PixelPanel title="Rewards">

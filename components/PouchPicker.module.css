@@ -47,18 +47,18 @@
   gap: 10px;
   min-height: 48px;
   padding: 6px 10px;
-  background: #fffaf0;
+  background: var(--field-bg);
   border: 3px solid var(--parchment-dark);
 }
 
 .row input:checked + .rowLook {
-  background: #f8d878;
-  border-color: var(--wood-dark);
+  background: var(--gold-soft);
+  border-color: var(--edge);
   box-shadow: inset 0 0 0 2px var(--gold);
 }
 
 .row input:focus-visible + .rowLook {
-  outline: 3px solid var(--wood-dark);
+  outline: 3px solid var(--focus-panel);
   outline-offset: 2px;
 }
 
@@ -75,19 +75,19 @@
 
 /* Calm colors, readable on parchment. Never red. */
 .good {
-  color: #3b5e26;
+  color: var(--good-text);
 }
 
 .at {
-  color: var(--wood);
+  color: var(--text-muted);
 }
 
 .over {
-  color: #8a3f00;
+  color: var(--warn-text);
 }
 
 .none {
-  color: var(--wood);
+  color: var(--text-muted);
   font-weight: 400;
 }
 

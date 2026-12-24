@@ -5,7 +5,7 @@
   margin-bottom: 16px;
   padding: 4px 12px 4px 6px;
   background: var(--wood-dark);
-  color: var(--parchment);
+  color: var(--page-text);
   border: 2px solid var(--gold);
   font-size: 0.95rem;
 }

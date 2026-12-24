@@ -36,11 +36,11 @@
 }
 
 .iconOption input:checked + .iconTile {
-  border-color: var(--wood-dark);
+  border-color: var(--edge);
   background: var(--gold);
 }
 
 .iconOption input:focus-visible + .iconTile {
-  outline: 3px solid var(--wood-dark);
+  outline: 3px solid var(--focus-panel);
   outline-offset: 2px;
 }

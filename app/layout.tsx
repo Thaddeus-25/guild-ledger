@@ -2,8 +2,10 @@ import type { Metadata, Viewport } from "next";
 import { Atkinson_Hyperlegible_Next, Pixelify_Sans } from "next/font/google";
 import LedgerGate from "@/components/LedgerGate";
 import NavBar from "@/components/NavBar";
+import ThemeKeeper from "@/components/ThemeKeeper";
 import { AuthProvider } from "@/lib/AuthContext";
 import { LedgerProvider } from "@/lib/LedgerContext";
+import { THEME_SCRIPT } from "@/lib/theme";
 import "./globals.css";
 
 // Pixel font for headings and tabs.
@@ -33,8 +35,16 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${pixelFont.variable} ${bodyFont.variable}`}>
+    // suppressHydrationWarning: the script below may add data-theme to
+    // <html> before React starts, which React would otherwise report as
+    // a mismatch. It only covers this one element's own attributes.
+    <html lang="en" className={`${pixelFont.variable} ${bodyFont.variable}`} suppressHydrationWarning>
+      <head>
+        {/* Applies a saved night theme before anything is drawn (see lib/theme.ts). */}
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+      </head>
       <body>
+        <ThemeKeeper />
         {/* AuthProvider comes first: the ledger needs to know who's logged in. */}
         <AuthProvider>
           <LedgerProvider>

@@ -24,7 +24,7 @@
   gap: 10px;
   min-height: 36px;
   padding: 4px 10px;
-  background: #fffaf0;
+  background: var(--field-bg);
   border: 3px solid var(--parchment-dark);
 }
 
@@ -40,7 +40,7 @@
 
 .rest {
   font-size: 0.9rem;
-  color: var(--wood);
+  color: var(--text-muted);
 }
 
 .openButton {
@@ -66,7 +66,7 @@
 .item {
   padding: 8px 12px 12px;
   background: var(--parchment-dark);
-  border: 3px solid var(--wood-dark);
+  border: 3px solid var(--edge);
 }
 
 .itemHead {
@@ -89,8 +89,8 @@
   font: inherit;
   font-weight: 700;
   color: var(--ink);
-  background: #fffaf0;
-  border: 3px solid var(--wood-dark);
+  background: var(--field-bg);
+  border: 3px solid var(--edge);
   cursor: pointer;
 }
 

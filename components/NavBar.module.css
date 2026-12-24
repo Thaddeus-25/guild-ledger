@@ -38,7 +38,7 @@
   font-family: var(--font-pixel), monospace;
   font-size: 0.85rem; /* five tabs share a phone's width */
   line-height: 1.1;
-  color: var(--parchment);
+  color: var(--page-text);
 }
 
 .tab:hover {

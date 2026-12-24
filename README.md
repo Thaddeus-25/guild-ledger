@@ -116,6 +116,7 @@ lib/            logic with no screen code, each file with its own .test.ts
   amountPad.ts    the number pad's rules (2 decimals, $1,000,000 cap)
   validation.ts   checks for the entry and pouch forms
   report.ts       the Guild report's numbers: spending by pouch, six-month trend
+  theme.ts        the day / night look, remembered in the browser
   quests.ts       savings goals: progress, and checking gold moved in or out
   recurring.ts    repeating entries: working out due dates and adding what's due
   split.ts        splitting one payment into several entries (the rest stays in the main pouch)
@@ -131,6 +132,12 @@ supabase/       the database setup (schema.sql)
 docs/superpowers/ the design spec and the step-by-step build plan
 ```
 
+## Night theme
+
+**Hearth → Look → Night theme** swaps the parchment panels for dark slate. The choice is saved in the browser, not in your account, so each device keeps its own.
+
+Colors are CSS variables in `app/globals.css`. The first group is the palette (`--parchment`, `--gold`...); the second says what each is for (`--text-muted`, `--edge`, `--field-bg`...). The night theme is one block that gives those variables new values, so a component only needs `var(--name)` and never its own night rules. Text on gold or amber uses `--on-bright`, which stays dark in both themes.
+
 ## Pixel art rules
 
 - **Pouch icons are 16×16**, drawn as text grids in `lib/icons.ts` (one letter per pixel, `.` for see-through). They're shown small (24–48px), where 16×16 stays crisp. Add new names to `ICON_NAMES` in `lib/types.ts`; `npm test` checks every grid's size and colors.
@@ -141,4 +148,4 @@ docs/superpowers/ the design spec and the step-by-step build plan
 ## Planned for later
 
 - **Working offline:** install it as an app on your phone, open it with no signal, and sync changes later.
-- Different limits for different months, and a night theme.
+- Different limits for different months.

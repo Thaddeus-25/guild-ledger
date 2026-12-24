@@ -62,11 +62,11 @@
   font-weight: 700;
   color: var(--ink);
   background: var(--parchment-dark);
-  border: 3px solid var(--wood-dark);
+  border: 3px solid var(--edge);
   cursor: pointer;
 }
 
 /* Inside the parchment, the gold focus ring is too faint, so use dark wood. */
 .panel :focus-visible {
-  outline-color: var(--wood-dark);
+  outline-color: var(--focus-panel);
 }

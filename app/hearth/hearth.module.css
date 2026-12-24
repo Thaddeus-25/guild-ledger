@@ -22,7 +22,7 @@
 }
 
 .fileInput:focus-visible + label {
-  outline: 3px solid var(--wood-dark);
+  outline: 3px solid var(--focus-panel);
   outline-offset: 7px; /* clear of the button's 4px pixel border */
 }
 

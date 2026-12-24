@@ -21,7 +21,7 @@
 
 .meta {
   font-size: 0.9rem;
-  color: var(--wood);
+  color: var(--text-muted);
 }
 
 .income,
@@ -38,12 +38,12 @@
 }
 
 .income .amount {
-  color: #3f6b22; /* darker moss, readable on parchment */
+  color: var(--good-text);
 }
 
 .kind {
   font-size: 0.8rem;
-  color: var(--wood);
+  color: var(--text-muted);
 }
 
 /* On phones the buttons drop to their own line under the entry. */

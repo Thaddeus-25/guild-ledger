@@ -22,7 +22,7 @@
 }
 
 .limit {
-  color: var(--wood);
+  color: var(--text-muted);
   font-variant-numeric: tabular-nums;
 }
 

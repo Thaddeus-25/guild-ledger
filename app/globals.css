@@ -13,8 +13,50 @@
   --night: #1f2a44;
   --night-dark: #1b253d;
 
+  /* What the colors are FOR. The night theme below works by giving these
+     new values. It also re-colors three palette names that double as
+     roles: --parchment (a panel's surface), --parchment-dark (its shaded
+     parts) and --ink (text on a panel). So never use --ink for text on
+     gold or amber: use --on-bright, which stays dark.
+     The wood colors do NOT change: the nav bar, and the dark frames
+     around panels, buttons and bars, look the same in both themes. */
+  --page-text: var(--parchment); /* text straight on the night-blue page */
+  --text-muted: var(--wood); /* quieter text on a panel */
+  --text-faint: #7a6a4f;
+  --heading: var(--wood-dark); /* panel titles */
+  --edge: var(--wood-dark); /* borders of panels, cards and inputs */
+  --focus-panel: var(--wood-dark); /* the keyboard focus ring inside a panel */
+  --field-bg: #fffaf0; /* the inside of an input */
+  --gold-soft: #f8d878; /* a picked row or pressed key */
+  --on-bright: #2b1d14; /* text on gold or amber, which stay bright in both themes */
+  --good-text: #3f6b22; /* darker moss, readable on parchment */
+  --warn-text: #8a3f00; /* dark amber, readable on parchment */
+
   /* One "pixel" of our pixel art, drawn 4 screen pixels wide. */
   --px: 4px;
+}
+
+/* ---------- Night theme ---------- */
+/* Turned on in Hearth, which puts data-theme="night" on <html> (see
+   lib/theme.ts). The parchment turns to dark slate and the ink to pale
+   parchment; gold, moss and amber stay as they are. */
+:root[data-theme="night"] {
+  --parchment: #2a2740;
+  --parchment-dark: #3a3658;
+  --ink: #f0e6cf;
+  --night: #141a2c;
+  --night-dark: #111626;
+
+  --page-text: var(--ink);
+  --text-muted: #c2b292;
+  --text-faint: #8f8676;
+  --heading: var(--gold);
+  --edge: #8a7a5c;
+  --focus-panel: var(--gold);
+  --field-bg: #1b1930;
+  --gold-soft: #5f4c17;
+  --good-text: #a5d67a;
+  --warn-text: #ffb35c;
 }
 
 /* ---------- Reset ---------- */
@@ -33,7 +75,7 @@ html {
 
 body {
   min-height: 100vh;
-  color: var(--parchment);
+  color: var(--page-text);
   font-family: var(--font-body), system-ui, sans-serif;
   font-size: 1rem;
   line-height: 1.5;
@@ -75,7 +117,7 @@ a {
   padding: 8px 16px;
   border: none;
   background: var(--gold);
-  color: var(--ink);
+  color: var(--on-bright);
   font-family: var(--font-pixel), monospace;
   font-size: 1rem;
   text-decoration: none;
@@ -106,6 +148,7 @@ a {
 
 .button-quiet {
   background: var(--parchment-dark);
+  color: var(--ink);
 }
 
 /* ---------- Form fields ---------- */
@@ -123,7 +166,7 @@ a {
 
 .field-hint {
   font-size: 0.9rem;
-  color: var(--wood);
+  color: var(--text-muted);
 }
 
 .field-input {
@@ -131,8 +174,8 @@ a {
   padding: 8px 12px;
   font: inherit;
   color: var(--ink);
-  background: #fffaf0;
-  border: var(--px) solid var(--wood-dark);
+  background: var(--field-bg);
+  border: var(--px) solid var(--edge);
   border-radius: 0;
 }
 
@@ -141,7 +184,7 @@ a {
 }
 
 .field-error {
-  color: #8a3f00; /* dark amber, readable on parchment */
+  color: var(--warn-text);
   font-weight: 700;
 }
 
@@ -184,15 +227,16 @@ a {
   padding: 8px 16px;
   font-family: var(--font-pixel), monospace;
   background: var(--parchment-dark);
-  border: var(--px) solid var(--wood-dark);
+  border: var(--px) solid var(--edge);
 }
 
 .choice input:checked + span {
   background: var(--gold);
+  color: var(--on-bright);
 }
 
 .choice input:focus-visible + span {
-  outline: 3px solid var(--wood-dark);
+  outline: 3px solid var(--focus-panel);
   outline-offset: 2px;
 }
 
