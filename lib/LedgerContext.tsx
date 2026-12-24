@@ -150,7 +150,12 @@ export function LedgerProvider({ children }: { children: React.ReactNode }) {
   const { recurring } = state.data;
   useEffect(() => {
     // Harmless when nothing is due: the reducer then changes nothing.
-    if (status === "ready" && !needsReload) dispatchApp({ type: "runRecurring", today });
+    // The date is read fresh here: after a night asleep, the app wakes up
+    // before the timer above has had a chance to notice the new day.
+    // `today` stays in the list below only so a new day re-runs this.
+    if (status === "ready" && !needsReload) {
+      dispatchApp({ type: "runRecurring", today: todayISO() });
+    }
   }, [status, needsReload, recurring, wakeUps, today]);
 
   // 7) WARN BEFORE CLOSING while a change isn't saved yet. The browser
