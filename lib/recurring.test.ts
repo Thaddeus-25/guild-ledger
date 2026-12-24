@@ -94,14 +94,22 @@ describe("applyRecurring", () => {
     expect(state.recurring[1]).toBe(wages);
   });
 
-  it("stops after a set number of entries per rule and skips the rest of the backlog", () => {
+  it("adds only the newest entries when the backlog is huge", () => {
     const old: RecurringRule = { ...rent, every: "week", startDate: "2000-01-01", nextDate: "2000-01-01" };
     const state = applyRecurring(ledgerWith(old), "2026-11-01");
     expect(state.transactions).toHaveLength(MAX_CATCH_UP);
+    // The newest due date is there, and the oldest ones were skipped.
+    expect(state.transactions.at(-1)?.date).toBe("2026-10-31");
+    expect(state.transactions[0].date > "2024-01-01").toBe(true);
     // Caught up: the next date is in the future, so nothing more is added.
-    expect(hasDueEntries(state.recurring, "2026-11-01")).toBe(false);
     expect(state.recurring[0].nextDate).toBe("2026-11-07");
     expect(applyRecurring(state, "2026-11-01")).toBe(state);
+  });
+
+  it("leaves a rule alone when its next date is impossibly long ago", () => {
+    const ancient: RecurringRule = { ...rent, every: "week", startDate: "1000-01-01", nextDate: "1000-01-01" };
+    const before = ledgerWith(ancient);
+    expect(applyRecurring(before, "2026-11-01")).toBe(before);
   });
 });
 
