@@ -6,7 +6,7 @@ A cozy pixel-art budgeting app. You run an adventurer's ledger: record the gold 
 |---|---|
 | Gold | Money (shown in US dollars) |
 | Guild Hall | Dashboard: the month's income, expenses, what's left, and pouch limits |
-| Ledger | Your list of income and expense entries |
+| Ledger | Your list of income and expense entries, with search by note, pouch or amount |
 | Repeating entries | Rent, subscriptions, wages: entries the ledger adds by itself when they're due |
 | Coin Pouches | Categories, with optional monthly spending limits (and a different limit for any single month) |
 | Guild report | Charts: spending by pouch for the month, and income against spending over six months |

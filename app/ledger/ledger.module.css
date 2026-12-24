@@ -1,0 +1,20 @@
+/* The search box and pouch dropdown: stacked on phones, side by side on
+   wider screens. */
+.search {
+  display: grid;
+  gap: 0 16px;
+  margin-top: 16px;
+}
+
+@media (min-width: 640px) {
+  .search {
+    grid-template-columns: 2fr 1fr;
+  }
+}
+
+.summary {
+  min-height: 1.5em; /* keeps its space, so the list doesn't jump as you type */
+  margin-top: 8px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}

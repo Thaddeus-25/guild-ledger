@@ -14,15 +14,22 @@ function sumCents(transactions: Transaction[]): number {
   return transactions.reduce((total, t) => total + t.amountCents, 0);
 }
 
-export function monthTotals(
-  transactions: Transaction[],
-  month: string,
-): { incomeCents: number; expenseCents: number; remainingCents: number } {
-  const inMonth = monthTransactions(transactions, month);
-  const incomeCents = sumCents(inMonth.filter((t) => t.type === "income"));
-  const expenseCents = sumCents(inMonth.filter((t) => t.type === "expense"));
+export interface Totals {
+  incomeCents: number;
+  expenseCents: number;
+  remainingCents: number;
+}
+
+// Gold in, gold out and what's left, for any list of entries.
+export function totals(transactions: Transaction[]): Totals {
+  const incomeCents = sumCents(transactions.filter((t) => t.type === "income"));
+  const expenseCents = sumCents(transactions.filter((t) => t.type === "expense"));
   // Can be negative: that means more went out than came in.
   return { incomeCents, expenseCents, remainingCents: incomeCents - expenseCents };
+}
+
+export function monthTotals(transactions: Transaction[], month: string): Totals {
+  return totals(monthTransactions(transactions, month));
 }
 
 // A pouch's limit in one month: that month's own limit if it has one,

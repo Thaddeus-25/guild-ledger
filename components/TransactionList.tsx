@@ -12,12 +12,14 @@ type TransactionListProps = {
   transactions: Transaction[]; // already filtered and sorted
   showActions: boolean; // Edit / Delete buttons
   emptyMessage?: string;
+  showYear?: boolean; // "Oct 5, 2026" instead of "Oct 5", for lists across months
 };
 
 export default function TransactionList({
   transactions,
   showActions,
   emptyMessage = "No entries this month yet.",
+  showYear = false,
 }: TransactionListProps) {
   const { data, dispatch } = useLedger();
 
@@ -25,9 +27,9 @@ export default function TransactionList({
     return <p className={styles.empty}>{emptyMessage}</p>;
   }
 
-  function handleDelete(entry: Transaction, pouchName: string) {
+  function handleDelete(entry: Transaction, pouchName: string, day: string) {
     const sure = window.confirm(
-      `Delete this entry? ${formatCents(entry.amountCents)} in ${pouchName} on ${formatDay(entry.date)}.`,
+      `Delete this entry? ${formatCents(entry.amountCents)} in ${pouchName} on ${day}.`,
     );
     if (sure) dispatch({ type: "deleteTransaction", id: entry.id });
   }
@@ -37,6 +39,7 @@ export default function TransactionList({
       {transactions.map((entry) => {
         const pouch = data.categories.find((c) => c.id === entry.categoryId);
         const pouchName = pouchNameOf(pouch);
+        const day = formatDay(entry.date, showYear);
 
         return (
           <EntryRow
@@ -46,7 +49,7 @@ export default function TransactionList({
             amountCents={entry.amountCents}
             meta={
               <>
-                {formatDay(entry.date)}
+                {day}
                 {entry.recurringId && " · Repeating"}
                 {entry.note && ` · ${entry.note}`}
               </>
@@ -57,15 +60,15 @@ export default function TransactionList({
                 <Link
                   href={`/ledger/${entry.id}?from=/ledger`}
                   className="button button-quiet"
-                  aria-label={`Edit ${pouchName} entry from ${formatDay(entry.date)}`}
+                  aria-label={`Edit ${pouchName} entry from ${day}`}
                 >
                   Edit
                 </Link>
                 <button
                   type="button"
                   className="button button-quiet"
-                  onClick={() => handleDelete(entry, pouchName)}
-                  aria-label={`Delete ${pouchName} entry from ${formatDay(entry.date)}`}
+                  onClick={() => handleDelete(entry, pouchName, day)}
+                  aria-label={`Delete ${pouchName} entry from ${day}`}
                 >
                   Delete
                 </button>

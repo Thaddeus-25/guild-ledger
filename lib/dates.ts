@@ -53,11 +53,18 @@ export function formatMonth(month: string): string {
   });
 }
 
-// "2026-10-05" -> "Oct 5"
-export function formatDay(date: string): string {
+// Made once and reused: building a date formatter is slow, and a long
+// list formats a date for every row.
+const DAY_FORMAT = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric" });
+const DAY_YEAR_FORMAT = new Intl.DateTimeFormat("en-US", {
+  month: "short",
+  day: "numeric",
+  year: "numeric",
+});
+
+// "2026-10-05" -> "Oct 5", or "Oct 5, 2026" with withYear (for lists
+// that span more than one year).
+export function formatDay(date: string, withYear = false): string {
   const [year, monthNumber, day] = date.split("-").map(Number);
-  return new Date(year, monthNumber - 1, day).toLocaleDateString("en-US", {
-    month: "short",
-    day: "numeric",
-  });
+  return (withYear ? DAY_YEAR_FORMAT : DAY_FORMAT).format(new Date(year, monthNumber - 1, day));
 }
