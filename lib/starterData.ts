@@ -4,7 +4,7 @@ import type { SaveFile } from "./types";
 // pouches the user creates later get random ids.
 export function createStarterData(): SaveFile {
   return {
-    version: 1,
+    version: 2,
     categories: [
       { id: "wages", name: "Wages", type: "income", icon: "coin" },
       { id: "other-income", name: "Other Income", type: "income", icon: "gem" },
@@ -16,6 +16,7 @@ export function createStarterData(): SaveFile {
       { id: "other", name: "Other", type: "expense", icon: "scroll" },
     ],
     transactions: [],
+    recurring: [],
     logbookDays: [],
     settings: { showRewards: true },
   };

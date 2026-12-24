@@ -41,11 +41,12 @@ export function combineLedgers(account: SaveFile, old: SaveFile, makeId: () => s
       .map((t) => ({ ...t, categoryId: pouchFor.get(t.categoryId) ?? t.categoryId })),
   ];
 
+  // Everything else (settings, repeating entries...) stays the account's:
+  // a ledger from before accounts has nothing newer to offer.
   return {
-    version: 1,
+    ...account,
     categories,
     transactions,
     logbookDays: [...new Set([...account.logbookDays, ...old.logbookDays])],
-    settings: account.settings,
   };
 }

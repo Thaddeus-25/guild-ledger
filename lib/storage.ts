@@ -6,8 +6,8 @@
 
 import { isValidDate } from "./dates";
 import { MAX_AMOUNT_CENTS } from "./money";
-import { ICON_NAMES } from "./types";
-import type { Category, EntryType, SaveFile, Transaction } from "./types";
+import { ICON_NAMES, REPEAT_EVERY } from "./types";
+import type { Category, EntryType, RecurringRule, SaveFile, Transaction } from "./types";
 
 export const STORAGE_KEY = "guild-ledger:save";
 
@@ -54,35 +54,71 @@ function isTransaction(value: unknown): value is Transaction {
     isAmount(value.amountCents) &&
     isDate(value.date) &&
     typeof value.categoryId === "string" &&
-    (value.note === undefined || typeof value.note === "string")
+    (value.note === undefined || typeof value.note === "string") &&
+    (value.recurringId === undefined || typeof value.recurringId === "string")
+  );
+}
+
+function isRecurringRule(value: unknown): value is RecurringRule {
+  return (
+    isObject(value) &&
+    typeof value.id === "string" &&
+    isEntryType(value.type) &&
+    isAmount(value.amountCents) &&
+    typeof value.categoryId === "string" &&
+    (value.note === undefined || typeof value.note === "string") &&
+    (REPEAT_EVERY as readonly unknown[]).includes(value.every) &&
+    isDate(value.startDate) &&
+    isDate(value.nextDate)
   );
 }
 
 // Returns the data if it's a valid Guild Ledger save, or null if not.
 export function validateSaveFile(value: unknown): SaveFile | null {
-  if (!isObject(value) || value.version !== 1) return null;
+  // Version 1 is the format from before repeating entries. It's read the
+  // same way, and comes out as version 2 with the new parts empty.
+  if (!isObject(value) || (value.version !== 1 && value.version !== 2)) return null;
 
   const { categories, transactions, logbookDays, settings } = value;
+  const recurring = value.recurring ?? [];
   if (!Array.isArray(categories) || !categories.every(isCategory)) return null;
   if (!Array.isArray(transactions) || !transactions.every(isTransaction)) return null;
   if (!Array.isArray(logbookDays) || !logbookDays.every(isDate)) return null;
   if (!isObject(settings) || typeof settings.showRewards !== "boolean") return null;
+  if (!Array.isArray(recurring) || !recurring.every(isRecurringRule)) return null;
 
   // Ids must be unique, or editing one entry would change its twin too.
   if (hasDuplicates(categories.map((c) => c.id))) return null;
   if (hasDuplicates(transactions.map((t) => t.id))) return null;
+  if (hasDuplicates(recurring.map((r) => r.id))) return null;
 
-  // Every entry must point at a pouch that exists and has the same type.
+  // Every entry (and repeating entry) must point at a pouch that exists
+  // and has the same type.
   const pouchTypes = new Map(categories.map((c) => [c.id, c.type]));
   if (!transactions.every((t) => pouchTypes.get(t.categoryId) === t.type)) return null;
+  if (!recurring.every((r) => pouchTypes.get(r.categoryId) === r.type)) return null;
 
   return {
-    version: 1,
+    version: 2,
     categories,
     transactions,
+    recurring,
     logbookDays: [...new Set(logbookDays)], // one stamp per day, even if repeated
     settings: { showRewards: settings.showRewards },
   };
+}
+
+// True when the saved text was written by a NEWER Guild Ledger than this
+// one (for example, this tab was left open while the app was updated).
+// Such data isn't damaged: reloading the page fetches the newer app.
+export function savedByNewerApp(raw: string | null): boolean {
+  if (raw === null) return false;
+  try {
+    const value: unknown = JSON.parse(raw);
+    return isObject(value) && typeof value.version === "number" && value.version > 2;
+  } catch {
+    return false;
+  }
 }
 
 function hasDuplicates(values: string[]): boolean {

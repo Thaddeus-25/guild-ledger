@@ -9,3 +9,11 @@
   flex-wrap: wrap;
   gap: 8px;
 }
+
+.repeat {
+  margin: 12px 0 0;
+}
+
+.repeatNote {
+  margin-bottom: 16px;
+}

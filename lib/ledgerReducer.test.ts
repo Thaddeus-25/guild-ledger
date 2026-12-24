@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ledgerReducer } from "./ledgerReducer";
 import { createStarterData } from "./starterData";
-import type { SaveFile, Transaction } from "./types";
+import type { RecurringRule, SaveFile, Transaction } from "./types";
 
 const entry: Transaction = {
   id: "t1",
@@ -112,5 +112,70 @@ describe("ledgerReducer", () => {
       ledgerReducer(frozen, { type: "setShowRewards", value: false });
       ledgerReducer(frozen, { type: "replaceAll", data: createStarterData() });
     }).not.toThrow();
+  });
+  describe("repeating entries", () => {
+    const rule: RecurringRule = {
+      id: "r1",
+      type: "expense",
+      amountCents: 500,
+      categoryId: "provisions",
+      every: "month",
+      startDate: "2026-10-20",
+      nextDate: "2026-11-20",
+    };
+
+    function withRule(): SaveFile {
+      return ledgerReducer(createStarterData(), {
+        type: "addRepeating",
+        transaction: { ...entry, recurringId: "r1" },
+        rule,
+        today: "2026-10-29",
+      });
+    }
+
+    it("records the first entry, the rule and a logbook stamp together", () => {
+      const state = withRule();
+      expect(state.transactions).toEqual([{ ...entry, recurringId: "r1" }]);
+      expect(state.recurring).toEqual([rule]);
+      expect(state.logbookDays).toEqual(["2026-10-29"]);
+    });
+
+    it("adds later entries at once when the first is dated in the past", () => {
+      const state = ledgerReducer(createStarterData(), {
+        type: "addRepeating",
+        transaction: { ...entry, recurringId: "r1" },
+        rule,
+        today: "2026-12-01",
+      });
+      expect(state.transactions.map((t) => t.date)).toEqual(["2026-10-20", "2026-11-20"]);
+      expect(state.recurring[0].nextDate).toBe("2026-12-20");
+    });
+
+    it("changes a rule without touching entries already added", () => {
+      const state = ledgerReducer(withRule(), { type: "updateRecurring", rule: { ...rule, amountCents: 900 } });
+      expect(state.recurring[0].amountCents).toBe(900);
+      expect(state.transactions[0].amountCents).toBe(500);
+    });
+
+    it("stops a rule but keeps its entries", () => {
+      const state = ledgerReducer(withRule(), { type: "deleteRecurring", id: "r1" });
+      expect(state.recurring).toEqual([]);
+      expect(state.transactions).toHaveLength(1);
+    });
+
+    it("adds the entries that have come due", () => {
+      const state = ledgerReducer(withRule(), { type: "runRecurring", today: "2026-12-25" });
+      expect(state.transactions.map((t) => t.date)).toEqual(["2026-10-20", "2026-11-20", "2026-12-20"]);
+    });
+
+    it("returns the same state when nothing is due", () => {
+      const before = withRule();
+      expect(ledgerReducer(before, { type: "runRecurring", today: "2026-10-29" })).toBe(before);
+    });
+
+    it("refuses to delete a pouch a repeating entry still uses", () => {
+      const noEntries = { ...withRule(), transactions: [] };
+      expect(ledgerReducer(noEntries, { type: "deleteCategory", id: "provisions" })).toBe(noEntries);
+    });
   });
 });

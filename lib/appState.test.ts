@@ -361,3 +361,55 @@ describe("bringing in the old browser ledger", () => {
     expect(state.importState).toBe("none");
   });
 });
+
+describe("entries the app adds by itself", () => {
+  const rent = {
+    id: "r1",
+    type: "expense" as const,
+    amountCents: 80000,
+    categoryId: "lodging",
+    every: "month" as const,
+    startDate: "2026-10-01",
+    nextDate: "2026-11-01",
+  };
+  const withRent = { ...saved, recurring: [rent] };
+  const newer = { ...withRent, logbookDays: ["2026-10-01", "2026-10-02"] };
+
+  function readyWithRent(): AppState {
+    return run(createInitialAppState(true), { type: "loadStarted", userId: "u1" }, {
+      type: "loaded",
+      result: { kind: "ok", data: withRent, version: 3 },
+    });
+  }
+  const runDue: AppAction = { type: "runRecurring", today: "2026-11-01" };
+
+  it("are saved like any other change", () => {
+    const state = run(readyWithRent(), runDue);
+    expect(state.data.transactions).toHaveLength(1);
+    expect(state.dirty).toBe(true);
+    expect(state.autoOnly).toBe(true);
+  });
+
+  it("give way quietly when another device saved first", () => {
+    const state = run(readyWithRent(), runDue, { type: "saveStarted" }, {
+      type: "saveFinished",
+      data: withRent,
+      result: { kind: "clash" },
+    }, { type: "loaded", result: { kind: "ok", data: newer, version: 4 } });
+    expect(state.data).toBe(newer);
+    expect(state.clashNotice).toBe(false);
+    expect(state.setAside).toBeNull();
+    expect(state.dirty).toBe(false);
+  });
+
+  it("are still set aside when mixed with a change you made", () => {
+    const state = run(readyWithRent(), runDue, change, { type: "saveStarted" }, {
+      type: "saveFinished",
+      data: withRent,
+      result: { kind: "clash" },
+    }, { type: "loaded", result: { kind: "ok", data: newer, version: 4 } });
+    expect(state.autoOnly).toBe(false);
+    expect(state.clashNotice).toBe(true);
+    expect(state.setAside).not.toBeNull();
+  });
+});

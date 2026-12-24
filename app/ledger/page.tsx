@@ -57,6 +57,9 @@ export default function LedgerPage() {
         <Link href="/ledger/new?from=/ledger" className="button">
           + Record entry
         </Link>
+        <Link href="/ledger/repeating" className="button button-quiet">
+          Repeating entries{data.recurring.length > 0 && ` (${data.recurring.length})`}
+        </Link>
 
         <TransactionList
           transactions={entries}

@@ -7,6 +7,7 @@ A cozy pixel-art budgeting app. You run an adventurer's ledger: record the gold 
 | Gold | Money (shown in US dollars) |
 | Guild Hall | Dashboard: the month's income, expenses, what's left, and pouch limits |
 | Ledger | Your list of income and expense entries |
+| Repeating entries | Rent, subscriptions, wages: entries the ledger adds by itself when they're due |
 | Coin Pouches | Categories, with optional monthly spending limits |
 | Hearth | Your account and log out, settings, backups, reset |
 | Logbook stamps / Guild rank | Optional rewards: one stamp per day you record an entry |
@@ -40,6 +41,15 @@ Your ledger is saved online in **Supabase** (the "guild archives"), in one row p
 - **Backups still matter.** Use **Hearth → Download backup** now and then. **Restore from backup** replaces your account's ledger with the file.
 
 Before accounts, the ledger lived in each browser's localStorage. If a browser still has one, the app offers to **add it to your account** from Hearth (or download or discard it).
+
+## Repeating entries
+
+Tick **Repeat this entry** when you record something like rent, and choose how often (every week, 2 weeks, month or year). The first entry is recorded as usual. After that the ledger adds one each time it's due, marked "Repeating".
+
+- **It catches up when you open the app.** Nothing runs while the app is closed, so if you were away for three months, opening it adds the three entries you missed.
+- **Monthly entries keep their day.** Something on the 31st lands on the last day of shorter months.
+- **Ledger → Repeating entries** lists them. **Edit** changes the amount, pouch or note from now on; **Stop** ends it. Entries already in the ledger stay either way, and you can edit or delete any of them like a normal entry.
+- Entries added this way don't earn Logbook stamps.
 
 ## Setting up accounts
 
@@ -97,6 +107,7 @@ lib/            logic with no screen code, each file with its own .test.ts
   calendar.ts     the date picker's calendar maths (weeks start on Sunday)
   amountPad.ts    the number pad's rules (2 decimals, $1,000,000 cap)
   validation.ts   checks for the entry and pouch forms
+  recurring.ts    repeating entries: working out due dates and adding what's due
   split.ts        splitting one payment into several entries (the rest stays in the main pouch)
   storage.ts      checking saved data; reading the old browser ledger
   remoteStore.ts  loading and saving in Supabase (with version checks)
@@ -121,4 +132,4 @@ docs/superpowers/ the design spec and the step-by-step build plan
 
 - **Quests:** savings goals with progress, for example "Save $500 for a new cloak".
 - **Working offline:** install it as an app on your phone, open it with no signal, and sync changes later.
-- Different limits for different months, recurring entries, charts, and a night theme.
+- Different limits for different months, charts, and a night theme.

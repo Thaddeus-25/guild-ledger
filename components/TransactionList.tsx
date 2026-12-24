@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import PixelIcon from "./PixelIcon";
+import EntryRow, { pouchNameOf } from "./EntryRow";
 import { formatDay } from "@/lib/dates";
 import { useLedger } from "@/lib/LedgerContext";
 import { formatCents } from "@/lib/money";
@@ -36,29 +36,24 @@ export default function TransactionList({
     <ul className={styles.list}>
       {transactions.map((entry) => {
         const pouch = data.categories.find((c) => c.id === entry.categoryId);
-        const pouchName = pouch?.name ?? "Unknown pouch";
-        const isIncome = entry.type === "income";
+        const pouchName = pouchNameOf(pouch);
 
         return (
-          <li key={entry.id} className={styles.row}>
-            <PixelIcon name={pouch?.icon ?? "scroll"} />
-            <div className={styles.details}>
-              <span className={styles.pouch}>{pouchName}</span>
-              <span className={styles.meta}>
+          <EntryRow
+            key={entry.id}
+            pouch={pouch}
+            type={entry.type}
+            amountCents={entry.amountCents}
+            meta={
+              <>
                 {formatDay(entry.date)}
+                {entry.recurringId && " · Repeating"}
                 {entry.note && ` · ${entry.note}`}
-              </span>
-            </div>
-            <div className={isIncome ? styles.income : styles.expense}>
-              <span className={styles.amount}>
-                {isIncome ? "+" : "−"}
-                {formatCents(entry.amountCents)}
-              </span>
-              {/* Written out too, so the meaning never depends on color or a sign. */}
-              <span className={styles.kind}>{isIncome ? "Income" : "Expense"}</span>
-            </div>
+              </>
+            }
+          >
             {showActions && (
-              <div className={styles.actions}>
+              <>
                 <Link
                   href={`/ledger/${entry.id}?from=/ledger`}
                   className="button button-quiet"
@@ -74,9 +69,9 @@ export default function TransactionList({
                 >
                   Delete
                 </button>
-              </div>
+              </>
             )}
-          </li>
+          </EntryRow>
         );
       })}
     </ul>

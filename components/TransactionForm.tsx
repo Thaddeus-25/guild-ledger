@@ -5,14 +5,17 @@ import { useRouter } from "next/navigation";
 import { useId, useRef, useState } from "react";
 import AmountInput from "./AmountInput";
 import DatePicker from "./DatePicker";
+import { fieldErrors } from "./fieldErrors";
+import PixelCheckbox from "./PixelCheckbox";
 import PouchPicker from "./PouchPicker";
 import SplitItems from "./SplitItems";
 import { monthOf, todayISO } from "@/lib/dates";
 import { newId } from "@/lib/ids";
 import { useLedger } from "@/lib/LedgerContext";
 import { centsToInput } from "@/lib/money";
+import { alreadyDueCount, REPEAT_LABELS, startRepeating } from "@/lib/recurring";
 import { validateSplitEntry, type SplitItem, type SplitItemErrors } from "@/lib/split";
-import type { EntryType, Transaction } from "@/lib/types";
+import { REPEAT_EVERY, type EntryType, type RepeatEvery, type Transaction } from "@/lib/types";
 import { validateTransactionInput, type TransactionErrors } from "@/lib/validation";
 import styles from "./TransactionForm.module.css";
 
@@ -39,6 +42,13 @@ export default function TransactionForm({ initial, returnTo }: TransactionFormPr
   const [splitItems, setSplitItems] = useState<SplitItem[]>([]);
   const [itemErrors, setItemErrors] = useState<Record<string, SplitItemErrors>>({});
   const [splitError, setSplitError] = useState<string | undefined>();
+  // Repeating (new entries only, and not together with a split).
+  const [repeats, setRepeats] = useState(false);
+  const [every, setEvery] = useState<RepeatEvery>("month");
+  const canRepeat = !initial && splitItems.length === 0;
+  // A first entry dated in the past already has later ones due: they're
+  // all added on saving, so say how many before that happens.
+  const dueNow = canRepeat && repeats ? alreadyDueCount(date, every, todayISO()) : 0;
   // Set on the first successful save. The page takes a moment to switch,
   // and a double-click in that moment must not record the entry twice.
   // A ref (not state) because it must change instantly, between clicks.
@@ -73,7 +83,9 @@ export default function TransactionForm({ initial, returnTo }: TransactionFormPr
         return;
       }
       saved.current = true;
-      dispatch({ type: "updateTransaction", transaction: { id: initial.id, ...result.value } });
+      // Spreading `initial` first keeps what the form doesn't edit (its id,
+      // and the link to a repeating entry).
+      dispatch({ type: "updateTransaction", transaction: { ...initial, ...result.value } });
       router.push(returnTo);
       return;
     }
@@ -86,31 +98,27 @@ export default function TransactionForm({ initial, returnTo }: TransactionFormPr
       setSplitError(result.splitError);
       return;
     }
+    if (dueNow > 12) {
+      const sure = window.confirm(
+        `This date is a while ago, so ${dueNow} more entries will be added to bring the ledger up to today. Continue?`,
+      );
+      if (!sure) return;
+    }
     saved.current = true;
-    dispatch({
-      type: "addTransactions",
-      transactions: result.entries.map((entry) => ({ id: newId(), ...entry })),
-      today: todayISO(),
-    });
+    if (canRepeat && repeats) {
+      // The first entry is recorded now; the rule adds the later ones.
+      dispatch({ type: "addRepeating", ...startRepeating(result.entries[0], every), today: todayISO() });
+    } else {
+      dispatch({
+        type: "addTransactions",
+        transactions: result.entries.map((entry) => ({ id: newId(), ...entry })),
+        today: todayISO(),
+      });
+    }
     router.push(returnTo);
   }
 
-  // Links each input to its error message, so screen readers read it out.
-  function errorProps(field: keyof TransactionErrors) {
-    return errors[field]
-      ? { "aria-invalid": true, "aria-describedby": `${formId}-${field}-error` }
-      : {};
-  }
-
-  function errorMessage(field: keyof TransactionErrors) {
-    return (
-      errors[field] && (
-        <p id={`${formId}-${field}-error`} className="field-error">
-          {errors[field]}
-        </p>
-      )
-    );
-  }
+  const errs = fieldErrors(formId, errors);
 
   return (
     <form onSubmit={handleSubmit} noValidate>
@@ -141,9 +149,9 @@ export default function TransactionForm({ initial, returnTo }: TransactionFormPr
           placeholder="e.g. 12.50"
           value={amount}
           onChange={setAmount}
-          {...errorProps("amount")}
+          {...errs.props("amount")}
         />
-        {errorMessage("amount")}
+        {errs.message("amount")}
       </div>
 
       <div className="field">
@@ -151,9 +159,9 @@ export default function TransactionForm({ initial, returnTo }: TransactionFormPr
           id={`${formId}-date`}
           value={date}
           onChange={setDate}
-          errorId={errors.date ? `${formId}-date-error` : undefined}
+          errorId={errs.id("date")}
         />
-        {errorMessage("date")}
+        {errs.message("date")}
       </div>
 
       <div className="field">
@@ -165,10 +173,10 @@ export default function TransactionForm({ initial, returnTo }: TransactionFormPr
           month={monthOf(date)}
           value={categoryId}
           onChange={setCategoryId}
-          errorId={errors.categoryId ? `${formId}-categoryId-error` : undefined}
+          errorId={errs.id("categoryId")}
           label={splitItems.length > 0 ? "Coin Pouch for the rest" : undefined}
         />
-        {errorMessage("categoryId")}
+        {errs.message("categoryId")}
       </div>
 
       {!initial && (
@@ -198,10 +206,60 @@ export default function TransactionForm({ initial, returnTo }: TransactionFormPr
           placeholder="e.g. Bread and cheese at the market"
           value={note}
           onChange={(e) => setNote(e.target.value)}
-          {...errorProps("note")}
+          {...errs.props("note")}
         />
-        {errorMessage("note")}
+        {errs.message("note")}
       </div>
+
+      {canRepeat && (
+        <div className="field">
+          <PixelCheckbox checked={repeats} onChange={setRepeats} describedBy={`${formId}-repeat-hint`}>
+            Repeat this entry
+          </PixelCheckbox>
+          <p id={`${formId}-repeat-hint`} className="field-hint">
+            For rent, subscriptions or wages. The ledger adds it again by itself each time
+            it&apos;s due.
+          </p>
+          {repeats && (
+            <fieldset className={`choice-group ${styles.repeat}`}>
+              <legend className="field-label">How often</legend>
+              {REPEAT_EVERY.map((option) => (
+                <label key={option} className="choice">
+                  <input
+                    type="radio"
+                    name={`${formId}-every`}
+                    value={option}
+                    checked={every === option}
+                    onChange={() => setEvery(option)}
+                  />
+                  <span>{REPEAT_LABELS[option]}</span>
+                </label>
+              ))}
+            </fieldset>
+          )}
+          {dueNow > 0 && (
+            <p className="field-hint" role="status">
+              {dueNow === 1
+                ? "1 more entry is already due and will be added too."
+                : `${dueNow} more entries are already due and will be added too.`}
+            </p>
+          )}
+        </div>
+      )}
+
+      {!initial && repeats && splitItems.length > 0 && (
+        <p className={`field-hint ${styles.repeatNote}`} role="status">
+          A split entry can&apos;t repeat, so this will be recorded once. Remove the split to
+          make it repeat.
+        </p>
+      )}
+
+      {initial?.recurringId && (
+        <p className={`field-hint ${styles.repeatNote}`}>
+          This entry came from a repeating entry. Changes here only affect this one; to change
+          the ones still to come, go to <Link href="/ledger/repeating">Repeating entries</Link>.
+        </p>
+      )}
 
       <div className={styles.actions}>
         <button type="submit" className="button">

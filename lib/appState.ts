@@ -41,6 +41,10 @@ export interface AppState {
   corruptRaw: string | null; // unreadable saved text, kept so it can be downloaded
   version: number | null; // the saved row's version; null = no row yet
   dirty: boolean; // there's a change not saved yet
+  // The unsaved change is only entries the app added by itself (repeating
+  // entries that came due). Those can always be worked out again, so they
+  // are never "set aside" with a notice the way your own changes are.
+  autoOnly: boolean;
   saving: boolean; // a save is on its way to the archives
   saveProblem: null | "offline" | "failed"; // why the last save (or reload) didn't work
   saveFailures: number; // how many have failed, so each new one can warn again
@@ -72,6 +76,7 @@ export function createInitialAppState(configured: boolean): AppState {
     corruptRaw: null,
     version: null,
     dirty: false,
+    autoOnly: false,
     saving: false,
     saveProblem: null,
     saveFailures: 0,
@@ -92,7 +97,7 @@ export function appReducer(state: AppState, action: AppAction): AppState {
       return {
         ...createInitialAppState(true),
         status: "signed-out",
-        setAside: state.dirty
+        setAside: state.dirty && !state.autoOnly
           ? { userId: state.userId, data: state.data, version: state.version }
           : state.setAside,
       };
@@ -151,11 +156,17 @@ export function appReducer(state: AppState, action: AppAction): AppState {
 
     case "startFresh":
       // Keep the version, so the next save replaces the damaged row.
-      return { ...state, status: "ready", data: createStarterData(), corruptRaw: null, dirty: true };
+      return { ...state, status: "ready", data: createStarterData(), corruptRaw: null, dirty: true, autoOnly: false };
 
     case "importOldLedger":
       if (state.status !== "ready") return state;
-      return { ...state, data: combineLedgers(state.data, action.old), dirty: true, importState: "waiting" };
+      return {
+        ...state,
+        data: combineLedgers(state.data, action.old),
+        dirty: true,
+        autoOnly: false,
+        importState: "waiting",
+      };
 
     case "importAcknowledged":
       return { ...state, importState: "none" };
@@ -166,7 +177,8 @@ export function appReducer(state: AppState, action: AppAction): AppState {
       if (state.status !== "ready") return state;
       const data = ledgerReducer(state.data, action);
       if (data === state.data) return state; // refused, so nothing to save
-      return { ...state, data, dirty: true };
+      const autoOnly = action.type === "runRecurring" && (!state.dirty || state.autoOnly);
+      return { ...state, data, dirty: true, autoOnly };
     }
   }
 }
@@ -191,9 +203,13 @@ function applyLoad(state: AppState, result: RemoteLoadResult): AppState {
     if (result.kind !== "corrupt" && remoteVersion === state.version) {
       return { ...state, needsReload: false };
     }
-    // Something newer arrived. Set the change aside rather than lose it.
-    setAside = { userId: state.userId, data: state.data, version: state.version };
-    clashNotice = true;
+    // Something newer arrived. Set the change aside rather than lose it,
+    // unless the app made it by itself: then the newer ledger simply wins,
+    // and anything still due is added to it again.
+    if (!state.autoOnly) {
+      setAside = { userId: state.userId, data: state.data, version: state.version };
+      clashNotice = true;
+    }
   } else if (setAside) {
     if (setAside.userId !== state.userId) {
       setAside = null; // someone else's change: never show it to this person

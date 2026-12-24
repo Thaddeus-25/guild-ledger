@@ -25,6 +25,12 @@ export function isValidDate(date: string): boolean {
   );
 }
 
+// daysInMonth("2026-02") -> 28
+export function daysInMonth(month: string): number {
+  const [year, monthNumber] = month.split("-").map(Number);
+  return new Date(year, monthNumber, 0).getDate(); // day 0 = the last day of the month before
+}
+
 // "2026-10-29" -> "2026-10"
 export function monthOf(date: string): string {
   return date.slice(0, 7);

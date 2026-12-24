@@ -4,7 +4,7 @@
 // Date with new Date(year, monthIndex, day), never new Date("2026-10-30"),
 // which would be read as UTC and could land on the day before.
 
-import { todayISO } from "./dates";
+import { daysInMonth, todayISO } from "./dates";
 
 function toDate(date: string): Date {
   const [year, month, day] = date.split("-").map(Number);
@@ -15,11 +15,11 @@ function toDate(date: string): Date {
 // for the blank days before the 1st and after the last day.
 export function calendarWeeks(month: string): (string | null)[][] {
   const [year, monthNumber] = month.split("-").map(Number);
-  const daysInMonth = new Date(year, monthNumber, 0).getDate(); // day 0 = last day of this month
   const blanksBefore = new Date(year, monthNumber - 1, 1).getDay(); // 0 = Sunday
 
   const cells: (string | null)[] = Array(blanksBefore).fill(null);
-  for (let day = 1; day <= daysInMonth; day++) {
+  const lastDay = daysInMonth(month);
+  for (let day = 1; day <= lastDay; day++) {
     cells.push(`${month}-${String(day).padStart(2, "0")}`);
   }
   while (cells.length % 7 !== 0) cells.push(null);

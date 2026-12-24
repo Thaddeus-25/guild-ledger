@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createStarterData } from "./starterData";
-import { parseBackup, validateSaveFile } from "./storage";
+import { parseBackup, savedByNewerApp, validateSaveFile } from "./storage";
 import type { Transaction } from "./types";
 
 // Starter data plus one entry, with any fields we want to break.
@@ -16,6 +16,40 @@ function saveWithEntry(overrides: Record<string, unknown>): unknown {
 }
 
 describe("validateSaveFile", () => {
+  const rule = {
+    id: "r1",
+    type: "expense",
+    amountCents: 80000,
+    categoryId: "lodging",
+    every: "month",
+    startDate: "2026-10-01",
+    nextDate: "2026-11-01",
+  };
+
+  it("reads a version 1 save as version 2 with nothing repeating", () => {
+    const old: Record<string, unknown> = { ...createStarterData(), version: 1 };
+    delete old.recurring;
+    const upgraded = validateSaveFile(old);
+    expect(upgraded?.version).toBe(2);
+    expect(upgraded?.recurring).toEqual([]);
+  });
+
+  it("accepts a repeating entry, and an entry that came from one", () => {
+    const save = { ...(saveWithEntry({ recurringId: "r1" }) as object), recurring: [rule] };
+    expect(validateSaveFile(save)?.recurring).toEqual([rule]);
+  });
+
+  it("rejects a repeating entry with a bad rhythm, date or pouch", () => {
+    const withRule = (overrides: Record<string, unknown>) =>
+      validateSaveFile({ ...createStarterData(), recurring: [{ ...rule, ...overrides }] });
+    expect(withRule({})).not.toBeNull();
+    expect(withRule({ every: "fortnight" })).toBeNull();
+    expect(withRule({ nextDate: "soon" })).toBeNull();
+    expect(withRule({ categoryId: "dragon-hoard" })).toBeNull();
+    expect(withRule({ categoryId: "wages" })).toBeNull(); // an income pouch
+    expect(validateSaveFile({ ...createStarterData(), recurring: [rule, rule] })).toBeNull();
+  });
+
   it("accepts the starter data and a normal entry", () => {
     expect(validateSaveFile(createStarterData())).not.toBeNull();
     expect(validateSaveFile(saveWithEntry({}))).not.toBeNull();
@@ -25,7 +59,7 @@ describe("validateSaveFile", () => {
     expect(validateSaveFile(null)).toBeNull();
     expect(validateSaveFile("x")).toBeNull();
     expect(validateSaveFile({})).toBeNull();
-    expect(validateSaveFile({ ...createStarterData(), version: 2 })).toBeNull();
+    expect(validateSaveFile({ ...createStarterData(), version: 3 })).toBeNull();
   });
 
   it("rejects an entry whose pouch doesn't exist", () => {
@@ -103,5 +137,17 @@ describe("validateSaveFile catches saves the app could never make", () => {
   it("merges repeated logbook days so rank isn't inflated", () => {
     const result = validateSaveFile({ ...starter, logbookDays: ["2026-10-01", "2026-10-01"] });
     expect(result?.logbookDays).toEqual(["2026-10-01"]);
+  });
+});
+
+describe("savedByNewerApp", () => {
+  it("spots a save from a newer version of the app", () => {
+    expect(savedByNewerApp(JSON.stringify({ ...createStarterData(), version: 3 }))).toBe(true);
+  });
+
+  it("says no for this version, damaged text, or nothing", () => {
+    expect(savedByNewerApp(JSON.stringify(createStarterData()))).toBe(false);
+    expect(savedByNewerApp("garbage")).toBe(false);
+    expect(savedByNewerApp(null)).toBe(false);
   });
 });

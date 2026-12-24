@@ -1,0 +1,14 @@
+.empty {
+  padding: 8px 0 16px;
+}
+
+.list {
+  list-style: none;
+  margin-bottom: 16px;
+}
+
+/* The row being edited swaps to a form. */
+.editing {
+  padding: 12px 0;
+  border-bottom: 2px dashed var(--parchment-dark);
+}

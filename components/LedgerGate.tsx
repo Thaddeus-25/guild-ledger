@@ -14,6 +14,7 @@ import { todayISO } from "@/lib/dates";
 import { downloadText } from "@/lib/download";
 import { useLedger } from "@/lib/LedgerContext";
 import { oldLedgerCounts } from "@/lib/oldLedger";
+import { savedByNewerApp } from "@/lib/storage";
 import { useOldLedger } from "@/lib/useOldLedger";
 import styles from "./LedgerGate.module.css";
 
@@ -52,6 +53,24 @@ export default function LedgerGate({ children }: { children: React.ReactNode }) 
         <div className={styles.actions}>
           <button type="button" className="button" onClick={ledger.retry}>
             Try again
+          </button>
+        </div>
+      </PixelPanel>
+    );
+  }
+
+  // Saved by a newer version of the app than this tab is running. It's
+  // not damaged, so "Start fresh" is never offered here.
+  if (ledger.status === "corrupt" && savedByNewerApp(ledger.corruptRaw)) {
+    return (
+      <PixelPanel title="Guild Ledger has been updated">
+        <p>
+          Your ledger was saved by a newer version of the app than this page is showing.
+          Reload to get the new version. Your ledger is safe.
+        </p>
+        <div className={styles.actions}>
+          <button type="button" className="button" onClick={() => window.location.reload()}>
+            Reload
           </button>
         </div>
       </PixelPanel>

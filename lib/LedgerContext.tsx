@@ -136,7 +136,24 @@ export function LedgerProvider({ children }: { children: React.ReactNode }) {
     dispatchApp({ type: "importAcknowledged" });
   }, [importState]);
 
-  // 6) WARN BEFORE CLOSING while a change isn't saved yet. The browser
+  // 6) ADD REPEATING ENTRIES that have come due. Nothing runs while the
+  //    app is closed, so this catches up whenever the newest ledger is on
+  //    screen: after loading, and again when the app comes back to the
+  //    front (it may have been left open overnight).
+  //    `today` is checked once a minute, so an app left open on screen
+  //    past midnight notices the new day too.
+  const [today, setToday] = useState(() => todayISO());
+  useEffect(() => {
+    const timer = setInterval(() => setToday(todayISO()), 60_000);
+    return () => clearInterval(timer);
+  }, []);
+  const { recurring } = state.data;
+  useEffect(() => {
+    // Harmless when nothing is due: the reducer then changes nothing.
+    if (status === "ready" && !needsReload) dispatchApp({ type: "runRecurring", today });
+  }, [status, needsReload, recurring, wakeUps, today]);
+
+  // 7) WARN BEFORE CLOSING while a change isn't saved yet. The browser
   //    shows its own "Leave site?" question.
   const unsaved = dirty || saving;
   useEffect(() => {

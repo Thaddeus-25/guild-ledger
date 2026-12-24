@@ -4,7 +4,7 @@ import { useState } from "react";
 import CategoryForm from "@/components/CategoryForm";
 import PixelIcon from "@/components/PixelIcon";
 import PixelPanel from "@/components/PixelPanel";
-import { entriesInPouch } from "@/lib/ledgerReducer";
+import { pouchDeleteBlock } from "@/lib/ledgerReducer";
 import { useLedger } from "@/lib/LedgerContext";
 import { formatCents } from "@/lib/money";
 import type { Category, EntryType } from "@/lib/types";
@@ -25,12 +25,13 @@ const SECTIONS: { type: EntryType; title: string; blurb: string }[] = [
 export default function PouchesPage() {
   const { data, dispatch } = useLedger();
   const [openForm, setOpenForm] = useState<OpenForm>(null);
-  const [blocked, setBlocked] = useState<{ id: string; count: number } | null>(null);
+  // Why a pouch couldn't be deleted: what still uses it.
+  const [blocked, setBlocked] = useState<{ id: string; reason: string } | null>(null);
 
   function handleDelete(pouch: Category) {
-    const count = entriesInPouch(data.transactions, pouch.id);
-    if (count > 0) {
-      setBlocked({ id: pouch.id, count });
+    const reason = pouchDeleteBlock(data, pouch.id);
+    if (reason) {
+      setBlocked({ id: pouch.id, reason });
       return;
     }
     if (window.confirm(`Delete the ${pouch.name} pouch?`)) {
@@ -97,8 +98,7 @@ export default function PouchesPage() {
                     </span>
                     {blocked?.id === pouch.id && (
                       <p className={styles.blocked} role="status">
-                        {blocked.count === 1 ? "1 entry uses" : `${blocked.count} entries use`}{" "}
-                        this pouch. Move or delete them first, or rename the pouch instead.
+                        {blocked.reason}
                       </p>
                     )}
                   </li>

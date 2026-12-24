@@ -86,13 +86,35 @@ export interface Transaction {
   date: string; // "YYYY-MM-DD" on the user's own calendar
   categoryId: string; // the id of the Category it belongs to
   note?: string;
+  recurringId?: string; // set when the entry belongs to a repeating entry (see RecurringRule)
+}
+
+// How often a repeating entry comes round.
+export const REPEAT_EVERY = ["week", "2weeks", "month", "year"] as const;
+export type RepeatEvery = (typeof REPEAT_EVERY)[number];
+
+// A repeating entry, like rent or a paycheck. The app adds a real ledger
+// entry each time one comes due (see lib/recurring.ts).
+export interface RecurringRule {
+  id: string;
+  type: EntryType;
+  amountCents: number;
+  categoryId: string;
+  note?: string;
+  every: RepeatEvery;
+  startDate: string; // the first entry's date; its day of the month is the one to aim for
+  nextDate: string; // the next date an entry is due
 }
 
 // Everything the app stores, saved as one piece.
 export interface SaveFile {
-  version: 1;
+  // 2 since repeating entries were added. Version 1 saves are still read
+  // (see validateSaveFile); an app too old to know version 2 refuses the
+  // file instead of quietly dropping the parts it doesn't understand.
+  version: 2;
   categories: Category[];
   transactions: Transaction[];
+  recurring: RecurringRule[];
   logbookDays: string[]; // "YYYY-MM-DD" days when an entry was recorded
   settings: { showRewards: boolean };
 }

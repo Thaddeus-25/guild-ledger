@@ -1,0 +1,137 @@
+import { describe, expect, it } from "vitest";
+import {
+  alreadyDueCount,
+  applyRecurring,
+  hasDueEntries,
+  MAX_CATCH_UP,
+  nextOccurrence,
+  repeatSummary,
+  startRepeating,
+} from "./recurring";
+import { createStarterData } from "./starterData";
+import type { RecurringRule, SaveFile } from "./types";
+
+const rent: RecurringRule = {
+  id: "r1",
+  type: "expense",
+  amountCents: 80000,
+  categoryId: "lodging",
+  note: "Rent",
+  every: "month",
+  startDate: "2026-10-01",
+  nextDate: "2026-11-01",
+};
+
+function ledgerWith(...recurring: RecurringRule[]): SaveFile {
+  return { ...createStarterData(), recurring };
+}
+
+describe("nextOccurrence", () => {
+  it("moves a week or two weeks ahead", () => {
+    expect(nextOccurrence("2026-10-28", "week", "2026-10-28")).toBe("2026-11-04");
+    expect(nextOccurrence("2026-12-25", "2weeks", "2026-12-25")).toBe("2027-01-08");
+  });
+
+  it("keeps the day of the month, rolling into the next year", () => {
+    expect(nextOccurrence("2026-10-15", "month", "2026-12-15")).toBe("2027-01-15");
+  });
+
+  it("uses a short month's last day, then goes back to the usual day", () => {
+    expect(nextOccurrence("2026-01-31", "month", "2026-01-31")).toBe("2026-02-28");
+    expect(nextOccurrence("2026-01-31", "month", "2026-02-28")).toBe("2026-03-31");
+  });
+
+  it("repeats yearly, with Feb 29 falling back to Feb 28", () => {
+    expect(nextOccurrence("2026-05-09", "year", "2026-05-09")).toBe("2027-05-09");
+    expect(nextOccurrence("2028-02-29", "year", "2028-02-29")).toBe("2029-02-28");
+    expect(nextOccurrence("2028-02-29", "year", "2031-02-28")).toBe("2032-02-29");
+  });
+});
+
+describe("applyRecurring", () => {
+  it("returns the same ledger when nothing is due", () => {
+    const state = ledgerWith(rent);
+    expect(hasDueEntries(state.recurring, "2026-10-31")).toBe(false);
+    expect(applyRecurring(state, "2026-10-31")).toBe(state);
+  });
+
+  it("adds an entry on the due date and moves the rule on", () => {
+    const state = applyRecurring(ledgerWith(rent), "2026-11-01");
+    expect(state.transactions).toEqual([
+      {
+        id: "r1_2026-11-01",
+        type: "expense",
+        amountCents: 80000,
+        date: "2026-11-01",
+        categoryId: "lodging",
+        note: "Rent",
+        recurringId: "r1",
+      },
+    ]);
+    expect(state.recurring[0].nextDate).toBe("2026-12-01");
+  });
+
+  it("catches up on every date missed while the app was closed", () => {
+    const state = applyRecurring(ledgerWith(rent), "2027-01-20");
+    expect(state.transactions.map((t) => t.date)).toEqual(["2026-11-01", "2026-12-01", "2027-01-01"]);
+    expect(state.recurring[0].nextDate).toBe("2027-02-01");
+  });
+
+  it("doesn't stamp the logbook", () => {
+    expect(applyRecurring(ledgerWith(rent), "2026-11-01").logbookDays).toEqual([]);
+  });
+
+  it("never adds the same due date twice", () => {
+    const once = applyRecurring(ledgerWith(rent), "2026-11-01");
+    // The rule was wound back (say, by an older copy of the ledger).
+    const rewound = { ...once, recurring: [rent] };
+    expect(applyRecurring(rewound, "2026-11-01").transactions).toHaveLength(1);
+  });
+
+  it("leaves rules that aren't due alone", () => {
+    const wages: RecurringRule = { ...rent, id: "r2", type: "income", categoryId: "wages", nextDate: "2026-11-15" };
+    const state = applyRecurring(ledgerWith(rent, wages), "2026-11-01");
+    expect(state.recurring[1]).toBe(wages);
+  });
+
+  it("stops after a set number of entries per rule, and carries on next time", () => {
+    const old: RecurringRule = { ...rent, every: "week", startDate: "2000-01-01", nextDate: "2000-01-01" };
+    const first = applyRecurring(ledgerWith(old), "2026-11-01");
+    expect(first.transactions).toHaveLength(MAX_CATCH_UP);
+    expect(hasDueEntries(first.recurring, "2026-11-01")).toBe(true);
+    expect(applyRecurring(first, "2026-11-01").transactions).toHaveLength(MAX_CATCH_UP * 2);
+  });
+});
+
+describe("startRepeating", () => {
+  it("links the first entry to a rule that starts at the next date", () => {
+    const ids = ["rule-id", "entry-id"];
+    const entry = { type: "expense" as const, amountCents: 80000, date: "2026-10-31", categoryId: "lodging", note: "Rent" };
+    const { transaction, rule } = startRepeating(entry, "month", () => ids.shift() as string);
+    expect(transaction).toEqual({ id: "entry-id", ...entry, recurringId: "rule-id" });
+    expect(rule).toEqual({
+      id: "rule-id",
+      type: "expense",
+      amountCents: 80000,
+      categoryId: "lodging",
+      note: "Rent",
+      every: "month",
+      startDate: "2026-10-31",
+      nextDate: "2026-11-30",
+    });
+  });
+});
+
+describe("alreadyDueCount", () => {
+  it("counts the due dates that have passed since the first entry", () => {
+    expect(alreadyDueCount("2026-10-01", "month", "2026-10-20")).toBe(0);
+    expect(alreadyDueCount("2026-10-01", "month", "2026-11-01")).toBe(1);
+    expect(alreadyDueCount("2026-10-01", "week", "2026-10-29")).toBe(4);
+  });
+});
+
+describe("repeatSummary", () => {
+  it("says how often and when it's next due", () => {
+    expect(repeatSummary(rent)).toBe("Every month · next on Nov 1");
+  });
+});
