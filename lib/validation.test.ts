@@ -179,3 +179,49 @@ describe("validateQuestInput", () => {
     expect(result.ok).toBe(false);
   });
 });
+
+describe("a limit for one month", () => {
+  const withDecember = pouches.map((c) =>
+    c.id === "provisions" ? { ...c, monthLimits: { "2026-12": 30000 } } : c,
+  );
+  const provisionsInput: CategoryInput = { name: "Provisions", type: "expense", icon: "bread", limit: "" };
+
+  it("adds a month's limit to a pouch", () => {
+    const result = validateCategoryInput({ ...petsInput, month: "2026-12", monthLimit: "300" }, pouches);
+    expect(result.ok && result.value.monthLimits).toEqual({ "2026-12": 30000 });
+  });
+
+  it("keeps the other months when one is changed or cleared", () => {
+    const january = validateCategoryInput(
+      { ...provisionsInput, month: "2027-01", monthLimit: "80" },
+      withDecember,
+      "provisions",
+    );
+    expect(january.ok && january.value.monthLimits).toEqual({ "2026-12": 30000, "2027-01": 8000 });
+
+    const cleared = validateCategoryInput(
+      { ...provisionsInput, month: "2026-12", monthLimit: " " },
+      withDecember,
+      "provisions",
+    );
+    expect(cleared.ok && cleared.value.monthLimits).toBeUndefined();
+  });
+
+  it("leaves month limits alone when the form doesn't offer them", () => {
+    const result = validateCategoryInput(provisionsInput, withDecember, "provisions");
+    expect(result.ok && result.value.monthLimits).toEqual({ "2026-12": 30000 });
+  });
+
+  it("reports a bad amount", () => {
+    const result = validateCategoryInput({ ...petsInput, month: "2026-12", monthLimit: "lots" }, pouches);
+    expect(result).toEqual({ ok: false, errors: { monthLimit: "Use numbers only, like 12.50." } });
+  });
+
+  it("gives income pouches no month limits", () => {
+    const result = validateCategoryInput(
+      { name: "Tips", type: "income", icon: "coin", limit: "", month: "2026-12", monthLimit: "300" },
+      pouches,
+    );
+    expect(result.ok && result.value.monthLimits).toBeUndefined();
+  });
+});

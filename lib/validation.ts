@@ -1,6 +1,7 @@
 // Checks what someone typed into a form. Each function returns either
 // clean data ready to save, or one friendly message per problem field.
 
+import { withMonthLimit } from "./budget";
 import { isValidDate } from "./dates";
 import { parseAmount } from "./money";
 import type { Category, EntryType, IconName, Quest, Transaction } from "./types";
@@ -13,9 +14,13 @@ export interface CategoryInput {
   type: EntryType;
   icon: IconName;
   limit: string;
+  // A different limit for one month only. Both are left out by forms
+  // that don't offer it; a blank monthLimit means "use the usual limit".
+  month?: string; // "2026-12"
+  monthLimit?: string;
 }
 
-export type CategoryErrors = { name?: string; limit?: string };
+export type CategoryErrors = { name?: string; limit?: string; monthLimit?: string };
 
 export type CategoryResult =
   | { ok: true; value: Omit<Category, "id"> }
@@ -43,16 +48,33 @@ export function validateCategoryInput(
     if (clash) errors.name = `You already have a pouch called ${clash.name}.`;
   }
 
-  // Only expense pouches have limits, and a blank limit means "no limit".
+  // Only expense pouches have limits. A blank limit means "no limit",
+  // and a blank month limit means "use the usual limit this month".
   let monthlyLimitCents: number | undefined;
-  if (input.type === "expense" && input.limit.trim() !== "") {
-    const parsed = parseAmount(input.limit);
-    if (parsed.ok) monthlyLimitCents = parsed.cents;
-    else errors.limit = parsed.error;
+  // The pouch's other months keep their limits; only input.month changes.
+  let monthLimits = categories.find((c) => c.id === editingId)?.monthLimits;
+  if (input.type === "expense") {
+    const limit = parseOptionalAmount(input.limit);
+    if (limit.ok) monthlyLimitCents = limit.cents;
+    else errors.limit = limit.error;
+
+    if (input.month !== undefined) {
+      const monthLimit = parseOptionalAmount(input.monthLimit ?? "");
+      if (monthLimit.ok) monthLimits = withMonthLimit(monthLimits, input.month, monthLimit.cents);
+      else errors.monthLimit = monthLimit.error;
+    }
   }
 
-  if (errors.name || errors.limit) return { ok: false, errors };
-  return { ok: true, value: { name, type: input.type, icon: input.icon, monthlyLimitCents } };
+  if (errors.name || errors.limit || errors.monthLimit) return { ok: false, errors };
+  return {
+    ok: true,
+    value: { name, type: input.type, icon: input.icon, monthlyLimitCents, monthLimits },
+  };
+}
+
+// An amount box that may be left empty: blank gives no cents at all.
+function parseOptionalAmount(text: string): { ok: true; cents?: number } | { ok: false; error: string } {
+  return text.trim() === "" ? { ok: true } : parseAmount(text);
 }
 
 // ---------- Quest form ----------

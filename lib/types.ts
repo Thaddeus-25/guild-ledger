@@ -76,6 +76,9 @@ export interface Category {
   type: EntryType; // can't change after the pouch is created
   icon: IconName;
   monthlyLimitCents?: number; // expense pouches only; missing = no limit
+  // Limits for single months that differ from the usual one, by month:
+  // { "2026-12": 30000 } means $300 in December 2026 only.
+  monthLimits?: Record<string, number>;
 }
 
 // One ledger entry (transaction).

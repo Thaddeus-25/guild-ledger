@@ -31,18 +31,29 @@ function isDate(value: unknown): value is string {
   return typeof value === "string" && isValidDate(value);
 }
 
+// { "2026-12": 30000 }: real months, each with a real amount.
+function isMonthLimits(value: unknown): boolean {
+  return (
+    isObject(value) &&
+    Object.entries(value).every(([month, cents]) => isValidDate(`${month}-01`) && isAmount(cents))
+  );
+}
+
 function isCategory(value: unknown): value is Category {
   if (!isObject(value)) return false;
   // Only expense pouches may have a limit.
   const limitOk =
     value.monthlyLimitCents === undefined ||
     (value.type === "expense" && isAmount(value.monthlyLimitCents));
+  const monthLimitsOk =
+    value.monthLimits === undefined || (value.type === "expense" && isMonthLimits(value.monthLimits));
   return (
     typeof value.id === "string" &&
     typeof value.name === "string" &&
     isEntryType(value.type) &&
     isIconName(value.icon) &&
-    limitOk
+    limitOk &&
+    monthLimitsOk
   );
 }
 

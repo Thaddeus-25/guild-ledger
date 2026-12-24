@@ -8,7 +8,7 @@ A cozy pixel-art budgeting app. You run an adventurer's ledger: record the gold 
 | Guild Hall | Dashboard: the month's income, expenses, what's left, and pouch limits |
 | Ledger | Your list of income and expense entries |
 | Repeating entries | Rent, subscriptions, wages: entries the ledger adds by itself when they're due |
-| Coin Pouches | Categories, with optional monthly spending limits |
+| Coin Pouches | Categories, with optional monthly spending limits (and a different limit for any single month) |
 | Guild report | Charts: spending by pouch for the month, and income against spending over six months |
 | Quests | Savings goals: put gold aside towards something and watch the bar fill |
 | Hearth | Your account and log out, settings, backups, reset |
@@ -148,4 +148,3 @@ Colors are CSS variables in `app/globals.css`. The first group is the palette (`
 ## Planned for later
 
 - **Working offline:** install it as an app on your phone, open it with no signal, and sync changes later.
-- Different limits for different months.

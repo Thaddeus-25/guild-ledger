@@ -41,6 +41,23 @@ describe("validateSaveFile", () => {
     expect(validateSaveFile(save)?.recurring).toEqual([rule]);
   });
 
+  it("accepts limits for single months on expense pouches only", () => {
+    const withLimits = (id: string, monthLimits: unknown) => {
+      const save = createStarterData();
+      return validateSaveFile({
+        ...save,
+        categories: save.categories.map((c) => (c.id === id ? { ...c, monthLimits } : c)),
+      });
+    };
+    expect(withLimits("tavern", { "2026-12": 5000 })).not.toBeNull();
+    expect(withLimits("tavern", {})).not.toBeNull();
+    expect(withLimits("tavern", { "2026-13": 5000 })).toBeNull(); // no 13th month
+    expect(withLimits("tavern", { december: 5000 })).toBeNull();
+    expect(withLimits("tavern", { "2026-12": 0 })).toBeNull();
+    expect(withLimits("tavern", [5000])).toBeNull();
+    expect(withLimits("wages", { "2026-12": 5000 })).toBeNull(); // an income pouch
+  });
+
   it("accepts quests, and rejects ones with a bad icon or amount", () => {
     const quest = { id: "q1", name: "New cloak", icon: "cloak", targetCents: 50000, savedCents: 0 };
     const withQuest = (overrides: Record<string, unknown>) =>

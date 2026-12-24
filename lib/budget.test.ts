@@ -3,11 +3,14 @@ import {
   budgetBarText,
   budgetStatus,
   filledSegments,
+  limitFor,
+  limitText,
   monthTotals,
   monthTransactions,
   pouchLeftText,
   pouchUsage,
   unlimitedSpending,
+  withMonthLimit,
 } from "./budget";
 import { createStarterData } from "./starterData";
 import type { Category, EntryType, Transaction } from "./types";
@@ -166,5 +169,57 @@ describe("pouchLeftText", () => {
 
   it("says nothing for an income pouch", () => {
     expect(pouchLeftText(wages, [], "2026-10")).toBeNull();
+  });
+});
+
+describe("limits for single months", () => {
+  const provisions = pouches.find((c) => c.id === "provisions") as Category;
+  const tavern = pouches.find((c) => c.id === "tavern") as Category;
+  // $100 usually, $300 in December; Tavern has a limit in December only.
+  const festive: Category[] = pouches.map((c) => {
+    if (c.id === "provisions") return { ...c, monthLimits: { "2026-12": 30000 } };
+    if (c.id === "tavern") return { ...c, monthLimits: { "2026-12": 5000 } };
+    return c;
+  });
+  const festiveProvisions = festive.find((c) => c.id === "provisions") as Category;
+  const festiveTavern = festive.find((c) => c.id === "tavern") as Category;
+
+  it("uses the month's own limit, and the usual one in other months", () => {
+    expect(limitFor(festiveProvisions, "2026-12")).toBe(30000);
+    expect(limitFor(festiveProvisions, "2026-11")).toBe(10000);
+    expect(limitFor(festiveTavern, "2026-12")).toBe(5000);
+    expect(limitFor(festiveTavern, "2026-11")).toBeUndefined();
+  });
+
+  it("tracks a pouch on the Guild Hall only in the months it has a limit", () => {
+    const december = pouchUsage(festive, [entry("expense", 6000, "2026-12-05", "tavern")], "2026-12");
+    expect(december.map((u) => [u.category.id, u.limitCents, u.status])).toEqual([
+      ["provisions", 30000, "under"],
+      ["tavern", 5000, "over"],
+    ]);
+    expect(pouchUsage(festive, [], "2026-11").map((u) => u.category.id)).toEqual(["provisions"]);
+    expect(unlimitedSpending(festive, [], "2026-12").map((u) => u.category.id)).not.toContain("tavern");
+    expect(unlimitedSpending(festive, [], "2026-11").map((u) => u.category.id)).toContain("tavern");
+  });
+
+  it("shows what's left against the month's own limit in the pouch picker", () => {
+    expect(pouchLeftText(festiveProvisions, [], "2026-12")?.text).toBe("$300.00 left");
+    expect(pouchLeftText(festiveProvisions, [], "2026-11")?.text).toBe("$100.00 left");
+  });
+
+  it("sets and clears a month without touching the others", () => {
+    expect(withMonthLimit(undefined, "2026-12", 30000)).toEqual({ "2026-12": 30000 });
+    const two = { "2026-12": 30000, "2027-01": 8000 };
+    expect(withMonthLimit(two, "2026-12", undefined)).toEqual({ "2027-01": 8000 });
+    expect(withMonthLimit({ "2026-12": 30000 }, "2026-12", undefined)).toBeUndefined();
+    expect(two).toEqual({ "2026-12": 30000, "2027-01": 8000 }); // not changed in place
+  });
+
+  it("describes a pouch's limit for the month being viewed", () => {
+    expect(limitText(provisions, "2026-12")).toBe("Limit $100.00 / month");
+    expect(limitText(tavern, "2026-12")).toBe("No limit");
+    expect(limitText(festiveProvisions, "2026-12")).toBe("Limit $300.00 in December 2026 (usually $100.00)");
+    expect(limitText(festiveProvisions, "2026-11")).toBe("Limit $100.00 / month");
+    expect(limitText(festiveTavern, "2026-12")).toBe("Limit $50.00 in December 2026 (no limit other months)");
   });
 });

@@ -1,7 +1,7 @@
 // The budget math behind the Guild Hall. Every number here is worked
 // out from the saved entries; none of it is ever stored.
 
-import { monthOf } from "./dates";
+import { formatMonth, monthOf } from "./dates";
 import { formatCents } from "./money";
 import type { Category, Transaction } from "./types";
 
@@ -23,6 +23,37 @@ export function monthTotals(
   const expenseCents = sumCents(inMonth.filter((t) => t.type === "expense"));
   // Can be negative: that means more went out than came in.
   return { incomeCents, expenseCents, remainingCents: incomeCents - expenseCents };
+}
+
+// A pouch's limit in one month: that month's own limit if it has one,
+// otherwise the usual limit. undefined means no limit.
+export function limitFor(category: Category, month: string): number | undefined {
+  return category.monthLimits?.[month] ?? category.monthlyLimitCents;
+}
+
+// A pouch's month-by-month limits with one month set, or cleared when
+// `cents` is undefined. Returns undefined when none are left, so a pouch
+// without any doesn't carry an empty list around.
+export function withMonthLimit(
+  monthLimits: Record<string, number> | undefined,
+  month: string,
+  cents: number | undefined,
+): Record<string, number> | undefined {
+  const next = { ...monthLimits };
+  if (cents === undefined) delete next[month];
+  else next[month] = cents;
+  return Object.keys(next).length > 0 ? next : undefined;
+}
+
+// The words beside a pouch on the Coin Pouches page, for one month.
+export function limitText(category: Category, month: string): string {
+  const usual = category.monthlyLimitCents;
+  const thisMonth = category.monthLimits?.[month];
+  if (thisMonth !== undefined) {
+    const rest = usual === undefined ? "no limit other months" : `usually ${formatCents(usual)}`;
+    return `Limit ${formatCents(thisMonth)} in ${formatMonth(month)} (${rest})`;
+  }
+  return usual === undefined ? "No limit" : `Limit ${formatCents(usual)} / month`;
 }
 
 export type BudgetStatus = "under" | "near" | "at" | "over";
@@ -53,16 +84,16 @@ function spentInPouch(transactions: Transaction[], categoryId: string, month: st
   );
 }
 
-// Every expense pouch that has a monthly limit, in the user's pouch order.
+// Every expense pouch that has a limit in this month, in the user's pouch order.
 export function pouchUsage(
   categories: Category[],
   transactions: Transaction[],
   month: string,
 ): PouchUsage[] {
   return categories
-    .filter((c) => c.type === "expense" && c.monthlyLimitCents !== undefined)
+    .filter((c) => c.type === "expense" && limitFor(c, month) !== undefined)
     .map((category) => {
-      const limitCents = category.monthlyLimitCents as number;
+      const limitCents = limitFor(category, month) as number;
       const spentCents = spentInPouch(transactions, category.id, month);
       return {
         category,
@@ -82,7 +113,7 @@ export function unlimitedSpending(
   month: string,
 ): { category: Category; spentCents: number }[] {
   return categories
-    .filter((c) => c.type === "expense" && c.monthlyLimitCents === undefined)
+    .filter((c) => c.type === "expense" && limitFor(c, month) === undefined)
     .map((category) => ({
       category,
       spentCents: spentInPouch(transactions, category.id, month),
@@ -112,9 +143,10 @@ export function pouchLeftText(
   month: string,
 ): { text: string; tone: "good" | "at" | "over" | "none" } | null {
   if (category.type === "income") return null;
-  if (category.monthlyLimitCents === undefined) return { text: "no limit", tone: "none" };
+  const limitCents = limitFor(category, month);
+  if (limitCents === undefined) return { text: "no limit", tone: "none" };
 
-  const leftCents = category.monthlyLimitCents - spentInPouch(transactions, category.id, month);
+  const leftCents = limitCents - spentInPouch(transactions, category.id, month);
   if (leftCents < 0) return { text: `${formatCents(-leftCents)} over`, tone: "over" };
   return { text: `${formatCents(leftCents)} left`, tone: leftCents === 0 ? "at" : "good" };
 }

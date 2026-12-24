@@ -2,7 +2,9 @@
 
 import { useId, useState } from "react";
 import AmountInput from "./AmountInput";
+import { fieldErrors } from "./fieldErrors";
 import IconPicker from "./IconPicker";
+import { formatMonth } from "@/lib/dates";
 import { newId } from "@/lib/ids";
 import { useLedger } from "@/lib/LedgerContext";
 import { centsToInput } from "@/lib/money";
@@ -17,7 +19,7 @@ type CategoryFormProps = {
 };
 
 export default function CategoryForm({ type, initial, onDone }: CategoryFormProps) {
-  const { data, dispatch } = useLedger();
+  const { data, dispatch, selectedMonth } = useLedger();
   const formId = useId(); // unique ids, so each label points at the right input
 
   // "Controlled inputs": React state holds what's in each box.
@@ -28,12 +30,25 @@ export default function CategoryForm({ type, initial, onDone }: CategoryFormProp
   const [limit, setLimit] = useState(
     initial?.monthlyLimitCents ? centsToInput(initial.monthlyLimitCents) : "",
   );
+  // A different limit for the month chosen at the top of the page. The
+  // month is fixed when the form opens (useState keeps its first value),
+  // so changing the page's month can't re-aim a limit already typed in.
+  const [month] = useState(selectedMonth);
+  const [monthLimit, setMonthLimit] = useState(() => {
+    const cents = initial?.monthLimits?.[month];
+    return cents ? centsToInput(cents) : "";
+  });
   const [errors, setErrors] = useState<CategoryErrors>({});
+  const errs = fieldErrors(formId, errors);
 
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault(); // stop the browser from reloading the page
 
-    const result = validateCategoryInput({ name, type, icon, limit }, data.categories, initial?.id);
+    const result = validateCategoryInput(
+      { name, type, icon, limit, month, monthLimit },
+      data.categories,
+      initial?.id,
+    );
     if (!result.ok) {
       setErrors(result.errors); // keep what they typed; just show the problems
       return;
@@ -60,40 +75,32 @@ export default function CategoryForm({ type, initial, onDone }: CategoryFormProp
           onChange={(e) => setName(e.target.value)}
           maxLength={60}
           autoFocus
-          aria-invalid={errors.name ? true : undefined}
-          aria-describedby={errors.name ? `${formId}-name-error` : undefined}
+          {...errs.props("name")}
         />
-        {errors.name && (
-          <p id={`${formId}-name-error`} className="field-error">
-            {errors.name}
-          </p>
-        )}
+        {errs.message("name")}
       </div>
 
       {type === "expense" && (
-        <div className="field">
-          <label className="field-label" htmlFor={`${formId}-limit`}>
-            Monthly limit (optional)
-          </label>
-          <span className="field-hint" id={`${formId}-limit-hint`}>
-            Leave empty for no limit.
-          </span>
-          <AmountInput
+        <>
+          <LimitField
             id={`${formId}-limit`}
-            className="field-input"
-            sheetTitle="Monthly limit"
+            label="Monthly limit (optional)"
+            hint="Leave empty for no limit."
             placeholder="e.g. 200"
             value={limit}
             onChange={setLimit}
-            aria-invalid={errors.limit ? true : undefined}
-            aria-describedby={`${formId}-limit-hint${errors.limit ? ` ${formId}-limit-error` : ""}`}
+            error={errors.limit}
           />
-          {errors.limit && (
-            <p id={`${formId}-limit-error`} className="field-error">
-              {errors.limit}
-            </p>
-          )}
-        </div>
+          <LimitField
+            id={`${formId}-monthLimit`}
+            label={`Limit for ${formatMonth(month)} only (optional)`}
+            hint="Leave empty to use the monthly limit above. For another month, cancel, change the month at the top of the page, then edit again."
+            placeholder="e.g. 300"
+            value={monthLimit}
+            onChange={setMonthLimit}
+            error={errors.monthLimit}
+          />
+        </>
       )}
 
       <IconPicker name={`${formId}-icon`} value={icon} onChange={setIcon} />
@@ -107,5 +114,46 @@ export default function CategoryForm({ type, initial, onDone }: CategoryFormProp
         </button>
       </div>
     </form>
+  );
+}
+
+type LimitFieldProps = {
+  id: string;
+  label: string;
+  hint: string;
+  placeholder: string;
+  value: string;
+  onChange: (value: string) => void;
+  error?: string;
+};
+
+// One optional amount box with a hint under its label. The input points
+// at both the hint and (when there is one) the error, so screen readers
+// read them out together.
+function LimitField({ id, label, hint, placeholder, value, onChange, error }: LimitFieldProps) {
+  return (
+    <div className="field">
+      <label className="field-label" htmlFor={id}>
+        {label}
+      </label>
+      <span className="field-hint" id={`${id}-hint`}>
+        {hint}
+      </span>
+      <AmountInput
+        id={id}
+        className="field-input"
+        sheetTitle={label}
+        placeholder={placeholder}
+        value={value}
+        onChange={onChange}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={error ? `${id}-hint ${id}-error` : `${id}-hint`}
+      />
+      {error && (
+        <p id={`${id}-error`} className="field-error">
+          {error}
+        </p>
+      )}
+    </div>
   );
 }

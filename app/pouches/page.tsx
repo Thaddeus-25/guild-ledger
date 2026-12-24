@@ -2,11 +2,12 @@
 
 import { useState } from "react";
 import CategoryForm from "@/components/CategoryForm";
+import MonthPicker from "@/components/MonthPicker";
 import PixelIcon from "@/components/PixelIcon";
 import PixelPanel from "@/components/PixelPanel";
+import { limitText } from "@/lib/budget";
 import { pouchDeleteBlock } from "@/lib/ledgerReducer";
 import { useLedger } from "@/lib/LedgerContext";
-import { formatCents } from "@/lib/money";
 import type { Category, EntryType } from "@/lib/types";
 import styles from "./pouches.module.css";
 
@@ -18,12 +19,13 @@ const SECTIONS: { type: EntryType; title: string; blurb: string }[] = [
   {
     type: "expense",
     title: "Expense pouches",
-    blurb: "Where your gold goes. Give a pouch a monthly limit to track it on the Guild Hall.",
+    blurb:
+      "Where your gold goes. Give a pouch a monthly limit to track it on the Guild Hall. Edit a pouch to give one month (a holiday, say) its own limit.",
   },
 ];
 
 export default function PouchesPage() {
-  const { data, dispatch } = useLedger();
+  const { data, dispatch, selectedMonth } = useLedger();
   const [openForm, setOpenForm] = useState<OpenForm>(null);
   // Why a pouch couldn't be deleted: what still uses it.
   const [blocked, setBlocked] = useState<{ id: string; reason: string } | null>(null);
@@ -49,6 +51,9 @@ export default function PouchesPage() {
       <h1 className="page-title">Coin Pouches</h1>
       <p className="page-subtitle">Your categories and monthly limits</p>
 
+      {/* Limits can differ by month, so the page shows them for one month. */}
+      <MonthPicker />
+
       {SECTIONS.map((section) => {
         const pouches = data.categories.filter((c) => c.type === section.type);
         const adding = openForm?.mode === "add" && openForm.type === section.type;
@@ -73,9 +78,7 @@ export default function PouchesPage() {
                     <span className={styles.name}>{pouch.name}</span>
                     {pouch.type === "expense" && (
                       <span className={styles.limit}>
-                        {pouch.monthlyLimitCents
-                          ? `Limit ${formatCents(pouch.monthlyLimitCents)} / month`
-                          : "No limit"}
+                        {limitText(pouch, selectedMonth)}
                       </span>
                     )}
                     <span className={styles.rowActions}>
