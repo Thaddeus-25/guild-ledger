@@ -157,3 +157,36 @@ export function pouchLeftText(
   if (leftCents < 0) return { text: `${formatCents(-leftCents)} over`, tone: "over" };
   return { text: `${formatCents(leftCents)} left`, tone: leftCents === 0 ? "at" : "good" };
 }
+
+// A heads-up for the entry form: where this entry would leave its pouch's
+// limit for the month. null when there's nothing worth saying (income, no
+// limit, or still comfortably under). Calm wording: it states the numbers
+// and never tells you not to spend.
+// `ignoreId` is the entry being edited, so it isn't counted twice.
+export function limitHint(
+  category: Category,
+  transactions: Transaction[],
+  month: string,
+  entryCents: number,
+  ignoreId?: string,
+): string | null {
+  const others = transactions.filter((t) => t.id !== ignoreId);
+  // Empty for an income pouch or one with no limit that month.
+  const [usage] = pouchUsage([category], others, month);
+  if (!usage) return null;
+
+  const { limitCents } = usage;
+  const afterCents = usage.spentCents + entryCents;
+  const limit = `${formatCents(limitCents)} limit for ${formatMonth(month)}`;
+
+  switch (budgetStatus(afterCents, limitCents)) {
+    case "over":
+      return `With this entry, ${category.name} will be ${formatCents(afterCents - limitCents)} past its ${limit}.`;
+    case "at":
+      return `With this entry, ${category.name} will be exactly at its ${limit}.`;
+    case "near":
+      return `With this entry, ${category.name} will have ${formatCents(limitCents - afterCents)} left of its ${limit}.`;
+    default:
+      return null;
+  }
+}

@@ -9,10 +9,11 @@ import { fieldErrors } from "./fieldErrors";
 import PixelCheckbox from "./PixelCheckbox";
 import PouchPicker from "./PouchPicker";
 import SplitItems from "./SplitItems";
+import { limitHint } from "@/lib/budget";
 import { monthOf, todayISO } from "@/lib/dates";
 import { newId } from "@/lib/ids";
 import { useLedger } from "@/lib/LedgerContext";
-import { centsToInput } from "@/lib/money";
+import { centsToInput, parseAmount } from "@/lib/money";
 import { alreadyDueCount, catchUpHint, REPEAT_LABELS, startRepeating } from "@/lib/recurring";
 import { validateSplitEntry, type SplitItem, type SplitItemErrors } from "@/lib/split";
 import { REPEAT_EVERY, type EntryType, type RepeatEvery, type Transaction } from "@/lib/types";
@@ -55,6 +56,15 @@ export default function TransactionForm({ initial, returnTo }: TransactionFormPr
   const saved = useRef(false);
 
   const pouchesOfType = data.categories.filter((c) => c.type === type);
+
+  // A heads-up when this entry would bring its pouch near or past its
+  // limit. Left out for a split, where the amount is shared between pouches.
+  const typedAmount = parseAmount(amount);
+  const chosenPouch = pouchesOfType.find((p) => p.id === categoryId);
+  const limitNote =
+    chosenPouch && typedAmount.ok && splitItems.length === 0
+      ? limitHint(chosenPouch, data.transactions, monthOf(date), typedAmount.cents, initial?.id)
+      : null;
 
   function changeType(newType: EntryType) {
     setType(newType);
@@ -177,6 +187,12 @@ export default function TransactionForm({ initial, returnTo }: TransactionFormPr
           label={splitItems.length > 0 ? "Coin Pouch for the rest" : undefined}
         />
         {errs.message("categoryId")}
+        {/* role="status": screen readers read the note out when it appears.
+            The <p> stays on the page even when empty, because a note added
+            to an element that's already there is announced more reliably. */}
+        <p className="field-hint" role="status">
+          {limitNote}
+        </p>
       </div>
 
       {!initial && (
@@ -184,7 +200,7 @@ export default function TransactionForm({ initial, returnTo }: TransactionFormPr
           id={`${formId}-split`}
           type={type}
           total={amount}
-          mainPouch={pouchesOfType.find((p) => p.id === categoryId)}
+          mainPouch={chosenPouch}
           pouches={pouchesOfType}
           transactions={data.transactions}
           month={monthOf(date)}

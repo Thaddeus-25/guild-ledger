@@ -1,7 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { clerkMessage, ENCOURAGEMENTS } from "./clerk";
 
-const quietMonth = { monthEntryCount: 4, overPouchNames: [], recordedToday: false, dayOfMonth: 1 };
+const quietMonth = {
+  monthEntryCount: 4,
+  overPouchNames: [],
+  nearPouchNames: [],
+  recordedToday: false,
+  dayOfMonth: 1,
+};
 
 describe("clerkMessage", () => {
   it("welcomes an empty month first, even if a pouch is over", () => {
@@ -14,6 +20,15 @@ describe("clerkMessage", () => {
     expect(clerkMessage({ ...quietMonth, overPouchNames: ["Provisions", "Tavern"], recordedToday: true })).toBe(
       "Provisions is past its limit this month. Want to look over its entries or adjust the limit?",
     );
+  });
+
+  it("mentions a pouch that's close to its limit, after any that are past it", () => {
+    expect(clerkMessage({ ...quietMonth, nearPouchNames: ["Tavern"], recordedToday: true })).toBe(
+      "Tavern is close to its limit this month. The bars below show what's left.",
+    );
+    expect(
+      clerkMessage({ ...quietMonth, nearPouchNames: ["Tavern"], overPouchNames: ["Lodging"] }),
+    ).toContain("Lodging is past its limit");
   });
 
   it("thanks you for recording something today", () => {

@@ -12,6 +12,7 @@ export const ENCOURAGEMENTS = [
 interface ClerkInput {
   monthEntryCount: number; // entries in the month being viewed
   overPouchNames: string[]; // pouches past their limit that month
+  nearPouchNames: string[]; // pouches at 80% or more of their limit, but not past it
   recordedToday: boolean; // an entry was recorded today
   dayOfMonth: number; // today's day, 1–31
 }
@@ -23,6 +24,9 @@ export function clerkMessage(input: ClerkInput): string {
   }
   if (input.overPouchNames.length > 0) {
     return `${input.overPouchNames[0]} is past its limit this month. Want to look over its entries or adjust the limit?`;
+  }
+  if (input.nearPouchNames.length > 0) {
+    return `${input.nearPouchNames[0]} is close to its limit this month. The bars below show what's left.`;
   }
   if (input.recordedToday) {
     return "Thanks for keeping the ledger. Every entry makes the map clearer.";

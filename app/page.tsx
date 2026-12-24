@@ -35,6 +35,9 @@ export default function GuildHallPage() {
   const message = clerkMessage({
     monthEntryCount: inMonth.length,
     overPouchNames: limited.filter((u) => u.status === "over").map((u) => u.category.name),
+    nearPouchNames: limited
+      .filter((u) => u.status === "near" || u.status === "at")
+      .map((u) => u.category.name),
     recordedToday: data.logbookDays.includes(today),
     dayOfMonth: Number(today.slice(8)), // "2026-10-29" -> 29
   });

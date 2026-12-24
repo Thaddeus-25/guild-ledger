@@ -4,6 +4,7 @@ import {
   budgetStatus,
   filledSegments,
   limitFor,
+  limitHint,
   limitText,
   monthTotals,
   monthTransactions,
@@ -221,5 +222,45 @@ describe("limits for single months", () => {
     expect(limitText(festiveProvisions, "2026-12")).toBe("Limit $300.00 in December 2026 (usually $100.00)");
     expect(limitText(festiveProvisions, "2026-11")).toBe("Limit $100.00 / month");
     expect(limitText(festiveTavern, "2026-12")).toBe("Limit $50.00 in December 2026 (no limit other months)");
+  });
+});
+
+describe("limitHint", () => {
+  const provisions = pouches.find((c) => c.id === "provisions") as Category;
+  const wages = pouches.find((c) => c.id === "wages") as Category;
+  const tavern = pouches.find((c) => c.id === "tavern") as Category;
+  const spent = [entry("expense", 6000, "2026-10-02", "provisions")]; // $60 of $100
+
+  it("says nothing for income, a pouch with no limit, or plenty of room", () => {
+    expect(limitHint(wages, spent, "2026-10", 5000)).toBeNull();
+    expect(limitHint(tavern, spent, "2026-10", 5000)).toBeNull();
+    expect(limitHint(provisions, spent, "2026-10", 1000)).toBeNull();
+  });
+
+  it("says what's left when the entry brings the pouch near its limit", () => {
+    expect(limitHint(provisions, spent, "2026-10", 2500)).toBe(
+      "With this entry, Provisions will have $15.00 left of its $100.00 limit for October 2026.",
+    );
+  });
+
+  it("says when the entry lands exactly on the limit or goes past it", () => {
+    expect(limitHint(provisions, spent, "2026-10", 4000)).toBe(
+      "With this entry, Provisions will be exactly at its $100.00 limit for October 2026.",
+    );
+    expect(limitHint(provisions, spent, "2026-10", 5250)).toBe(
+      "With this entry, Provisions will be $12.50 past its $100.00 limit for October 2026.",
+    );
+  });
+
+  it("only counts the entry's own month, and that month's own limit", () => {
+    expect(limitHint(provisions, spent, "2026-11", 2500)).toBeNull();
+    const tightNovember = { ...provisions, monthLimits: { "2026-11": 2000 } };
+    expect(limitHint(tightNovember, spent, "2026-11", 2500)).toBe(
+      "With this entry, Provisions will be $5.00 past its $20.00 limit for November 2026.",
+    );
+  });
+
+  it("doesn't count the entry being edited twice", () => {
+    expect(limitHint(provisions, spent, "2026-10", 7000, spent[0].id)).toBeNull();
   });
 });
