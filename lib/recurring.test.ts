@@ -107,10 +107,12 @@ describe("applyRecurring", () => {
     expect(applyRecurring(state, "2026-11-01")).toBe(state);
   });
 
-  it("leaves a rule alone when its next date is impossibly long ago", () => {
+  it("still adds the newest entries when the next date is centuries ago", () => {
     const ancient: RecurringRule = { ...rent, every: "week", startDate: "1000-01-01", nextDate: "1000-01-01" };
-    const before = ledgerWith(ancient);
-    expect(applyRecurring(before, "2026-11-01")).toBe(before);
+    const after = applyRecurring(ledgerWith(ancient), "2026-11-01");
+    expect(after.transactions).toHaveLength(MAX_CATCH_UP);
+    expect(after.transactions.map((t) => t.date).at(-1)).toBe("2026-10-28");
+    expect(after.recurring[0].nextDate > "2026-11-01").toBe(true);
   });
 });
 

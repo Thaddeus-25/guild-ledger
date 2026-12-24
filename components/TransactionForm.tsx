@@ -268,7 +268,7 @@ export default function TransactionForm({ initial, returnTo }: TransactionFormPr
         </p>
       )}
 
-      {initial?.recurringId && (
+      {data.recurring.some((rule) => rule.id === initial?.recurringId) && (
         <p className={`field-hint ${styles.repeatNote}`}>
           This entry came from a repeating entry. Changes here only affect this one; to change
           the ones still to come, go to <Link href="/ledger/repeating">Repeating entries</Link>.

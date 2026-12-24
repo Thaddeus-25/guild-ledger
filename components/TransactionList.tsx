@@ -22,6 +22,9 @@ export default function TransactionList({
   showYear = false,
 }: TransactionListProps) {
   const { data, dispatch } = useLedger();
+  // Only an entry whose repeating entry still exists is labelled
+  // "Repeating": stopping one keeps its past entries.
+  const liveRules = new Set(data.recurring.map((rule) => rule.id));
 
   if (transactions.length === 0) {
     return <p className={styles.empty}>{emptyMessage}</p>;
@@ -50,7 +53,7 @@ export default function TransactionList({
             meta={
               <>
                 {day}
-                {entry.recurringId && " · Repeating"}
+                {entry.recurringId && liveRules.has(entry.recurringId) && " · Repeating"}
                 {entry.note && ` · ${entry.note}`}
               </>
             }

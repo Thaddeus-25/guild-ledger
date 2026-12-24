@@ -30,6 +30,7 @@ export default function LedgerPage() {
   const [categoryId, setCategoryId] = useState("");
   const [text, setText] = useState("");
   const [everyMonth, setEveryMonth] = useState(false);
+  // Goes back to PAGE_SIZE whenever a filter changes.
   const [shownCount, setShownCount] = useState(PAGE_SIZE);
 
   // The pouches offered in the dropdown follow the Income / Expense choice.
@@ -37,6 +38,7 @@ export default function LedgerPage() {
 
   function changeType(newType: TypeFilter) {
     setType(newType);
+    setShownCount(PAGE_SIZE);
     // A pouch of the other type would match nothing, so let go of it.
     const chosen = data.categories.find((c) => c.id === categoryId);
     if (chosen && newType !== "all" && chosen.type !== newType) setCategoryId("");
@@ -82,7 +84,10 @@ export default function LedgerPage() {
               className="field-input"
               placeholder="A note, pouch or amount"
               value={text}
-              onChange={(e) => setText(e.target.value)}
+              onChange={(e) => {
+                setText(e.target.value);
+                setShownCount(PAGE_SIZE);
+              }}
             />
           </div>
 
@@ -94,7 +99,10 @@ export default function LedgerPage() {
               id="ledger-pouch"
               className="field-input"
               value={categoryId}
-              onChange={(e) => setCategoryId(e.target.value)}
+              onChange={(e) => {
+                setCategoryId(e.target.value);
+                setShownCount(PAGE_SIZE);
+              }}
             >
               <option value="">All pouches</option>
               {pouches.map((pouch) => (
@@ -122,7 +130,13 @@ export default function LedgerPage() {
           ))}
         </fieldset>
 
-        <PixelCheckbox checked={everyMonth} onChange={setEveryMonth}>
+        <PixelCheckbox
+          checked={everyMonth}
+          onChange={(checked) => {
+            setEveryMonth(checked);
+            setShownCount(PAGE_SIZE);
+          }}
+        >
           Search every month
         </PixelCheckbox>
 

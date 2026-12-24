@@ -15,9 +15,9 @@ import type { RecurringRule, RepeatEvery, SaveFile, Transaction } from "./types"
 // backlog than that, only the newest are added.
 export const MAX_CATCH_UP = 120;
 
-// How many due dates a catch-up will walk through before giving up on a
-// rule: about 190 years of weekly dates. Only damaged data gets here.
-const MAX_STEPS = 10_000;
+// A safety stop for the catch-up loop: more weekly dates than fit between
+// the years 0001 and 9999, so no real date can reach it.
+const MAX_STEPS = 600_000;
 
 export const REPEAT_LABELS: Record<RepeatEvery, string> = {
   week: "Every week",
@@ -113,26 +113,26 @@ export function applyRecurring(state: SaveFile, today: string): SaveFile {
   const added: Transaction[] = [];
 
   const recurring = state.recurring.map((rule) => {
-    // Every due date up to today, oldest first.
+    // The due dates up to today, oldest first. With a huge backlog only
+    // the newest MAX_CATCH_UP are kept (they're the ones worth having):
+    // once the list is full, the oldest date is dropped for each new one.
     const due: string[] = [];
     let nextDate = rule.nextDate;
     for (let steps = 0; nextDate <= today && steps < MAX_STEPS; steps++) {
       due.push(nextDate);
+      if (due.length > MAX_CATCH_UP) due.shift();
       nextDate = nextOccurrence(rule.startDate, rule.every, nextDate);
     }
-    if (nextDate <= today) return rule; // absurdly far behind: leave it be
 
-    // slice(-n) keeps the LAST n: with a huge backlog, the newest entries
-    // are the ones worth having.
-    for (const date of due.slice(-MAX_CATCH_UP)) {
+    for (const date of due) {
       const entry = entryFor(rule, date);
       if (!existingIds.has(entry.id)) added.push(entry);
     }
     return nextDate === rule.nextDate ? rule : { ...rule, nextDate };
   });
 
-  // Nothing moved (only possible for a rule left alone above): hand back
-  // the same object, or the app would save and try again forever.
+  // Nothing moved: hand back the same object, or the app would save and
+  // try again forever.
   if (recurring.every((rule, i) => rule === state.recurring[i])) return state;
   return { ...state, transactions: [...state.transactions, ...added], recurring };
 }
