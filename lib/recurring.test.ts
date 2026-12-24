@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   alreadyDueCount,
   applyRecurring,
+  catchUpHint,
   hasDueEntries,
   MAX_CATCH_UP,
   nextOccurrence,
@@ -137,6 +138,22 @@ describe("alreadyDueCount", () => {
     expect(alreadyDueCount("2026-10-01", "month", "2026-10-20")).toBe(0);
     expect(alreadyDueCount("2026-10-01", "month", "2026-11-01")).toBe(1);
     expect(alreadyDueCount("2026-10-01", "week", "2026-10-29")).toBe(4);
+  });
+
+  it("stops one past the limit, meaning 'more than the limit'", () => {
+    expect(alreadyDueCount("2020-01-01", "week", "2026-10-29")).toBe(MAX_CATCH_UP + 1);
+  });
+});
+
+describe("catchUpHint", () => {
+  it("says how many entries will be added", () => {
+    expect(catchUpHint(0)).toBe("");
+    expect(catchUpHint(1)).toBe("1 more entry is already due and will be added too.");
+    expect(catchUpHint(5)).toBe("5 more entries are already due and will be added too.");
+  });
+
+  it("says older entries are skipped when over the limit", () => {
+    expect(catchUpHint(MAX_CATCH_UP + 1)).toContain("Only the newest 120 will be added");
   });
 });
 

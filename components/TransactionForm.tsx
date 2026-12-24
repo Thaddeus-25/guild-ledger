@@ -13,7 +13,7 @@ import { monthOf, todayISO } from "@/lib/dates";
 import { newId } from "@/lib/ids";
 import { useLedger } from "@/lib/LedgerContext";
 import { centsToInput } from "@/lib/money";
-import { alreadyDueCount, REPEAT_LABELS, startRepeating } from "@/lib/recurring";
+import { alreadyDueCount, catchUpHint, REPEAT_LABELS, startRepeating } from "@/lib/recurring";
 import { validateSplitEntry, type SplitItem, type SplitItemErrors } from "@/lib/split";
 import { REPEAT_EVERY, type EntryType, type RepeatEvery, type Transaction } from "@/lib/types";
 import { validateTransactionInput, type TransactionErrors } from "@/lib/validation";
@@ -100,7 +100,7 @@ export default function TransactionForm({ initial, returnTo }: TransactionFormPr
     }
     if (dueNow > 12) {
       const sure = window.confirm(
-        `This date is a while ago, so ${dueNow} more entries will be added to bring the ledger up to today. Continue?`,
+        `This date is a while ago. ${catchUpHint(dueNow)} Continue?`,
       );
       if (!sure) return;
     }
@@ -239,9 +239,7 @@ export default function TransactionForm({ initial, returnTo }: TransactionFormPr
           )}
           {dueNow > 0 && (
             <p className="field-hint" role="status">
-              {dueNow === 1
-                ? "1 more entry is already due and will be added too."
-                : `${dueNow} more entries are already due and will be added too.`}
+              {catchUpHint(dueNow)}
             </p>
           )}
         </div>

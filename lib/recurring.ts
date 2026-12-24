@@ -77,14 +77,26 @@ export function startRepeating(
 
 // How many entries a repeating entry starting on `startDate` adds straight
 // away, besides the first: one for each due date that has already passed.
+// Stops counting at MAX_CATCH_UP + 1, which means "more than the limit".
 export function alreadyDueCount(startDate: string, every: RepeatEvery, today: string): number {
   let count = 0;
   let date = nextOccurrence(startDate, every, startDate);
-  while (date <= today && count < MAX_CATCH_UP) {
+  while (date <= today && count <= MAX_CATCH_UP) {
     count++;
     date = nextOccurrence(startDate, every, date);
   }
   return count;
+}
+
+// What the entry form says about a count from alreadyDueCount.
+// Says so plainly when older entries will be skipped (see applyRecurring).
+export function catchUpHint(dueCount: number): string {
+  if (dueCount <= 0) return "";
+  if (dueCount === 1) return "1 more entry is already due and will be added too.";
+  if (dueCount <= MAX_CATCH_UP) {
+    return `${dueCount} more entries are already due and will be added too.`;
+  }
+  return `More than ${MAX_CATCH_UP} entries are already due. Only the newest ${MAX_CATCH_UP} will be added; the older ones will be skipped.`;
 }
 
 export function hasDueEntries(rules: RecurringRule[], today: string): boolean {
