@@ -10,9 +10,9 @@ import { daysInMonth, formatDay, monthOf, shiftMonth } from "./dates";
 import { newId } from "./ids";
 import type { RecurringRule, RepeatEvery, SaveFile, Transaction } from "./types";
 
-// The most entries one rule adds in a single catch-up, so damaged data
-// (say, a start date centuries ago) can't freeze the app. Anything left
-// over is added by the next catch-up, which follows straight away.
+// The most entries one rule ever adds in one catch-up, so damaged data
+// (say, a next date centuries ago) can't flood the ledger. Past that, the
+// rule skips ahead to its next date after today and carries on from there.
 export const MAX_CATCH_UP = 120;
 
 export const REPEAT_LABELS: Record<RepeatEvery, string> = {
@@ -76,8 +76,7 @@ export function startRepeating(
 export function alreadyDueCount(startDate: string, every: RepeatEvery, today: string): number {
   let count = 0;
   let date = nextOccurrence(startDate, every, startDate);
-  // Stops at 1,000 so a date from long ago can't freeze the page.
-  while (date <= today && count < 1000) {
+  while (date <= today && count < MAX_CATCH_UP) {
     count++;
     date = nextOccurrence(startDate, every, date);
   }
@@ -104,6 +103,8 @@ export function applyRecurring(state: SaveFile, today: string): SaveFile {
       if (!existingIds.has(entry.id)) added.push(entry);
       nextDate = nextOccurrence(rule.startDate, rule.every, nextDate);
     }
+    // Hit the limit: skip the rest of the backlog without adding entries.
+    while (nextDate <= today) nextDate = nextOccurrence(rule.startDate, rule.every, nextDate);
     return nextDate === rule.nextDate ? rule : { ...rule, nextDate };
   });
 

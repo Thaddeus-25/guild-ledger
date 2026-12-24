@@ -94,12 +94,14 @@ describe("applyRecurring", () => {
     expect(state.recurring[1]).toBe(wages);
   });
 
-  it("stops after a set number of entries per rule, and carries on next time", () => {
+  it("stops after a set number of entries per rule and skips the rest of the backlog", () => {
     const old: RecurringRule = { ...rent, every: "week", startDate: "2000-01-01", nextDate: "2000-01-01" };
-    const first = applyRecurring(ledgerWith(old), "2026-11-01");
-    expect(first.transactions).toHaveLength(MAX_CATCH_UP);
-    expect(hasDueEntries(first.recurring, "2026-11-01")).toBe(true);
-    expect(applyRecurring(first, "2026-11-01").transactions).toHaveLength(MAX_CATCH_UP * 2);
+    const state = applyRecurring(ledgerWith(old), "2026-11-01");
+    expect(state.transactions).toHaveLength(MAX_CATCH_UP);
+    // Caught up: the next date is in the future, so nothing more is added.
+    expect(hasDueEntries(state.recurring, "2026-11-01")).toBe(false);
+    expect(state.recurring[0].nextDate).toBe("2026-11-07");
+    expect(applyRecurring(state, "2026-11-01")).toBe(state);
   });
 });
 
