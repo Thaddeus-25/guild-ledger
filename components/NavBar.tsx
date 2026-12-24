@@ -9,6 +9,7 @@ const TABS = [
   { href: "/", label: "Guild Hall" },
   { href: "/ledger", label: "Ledger" },
   { href: "/pouches", label: "Coin Pouches" },
+  { href: "/quests", label: "Quests" },
   { href: "/hearth", label: "Hearth" },
 ];
 

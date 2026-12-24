@@ -7,7 +7,7 @@
 import { isValidDate } from "./dates";
 import { MAX_AMOUNT_CENTS } from "./money";
 import { ICON_NAMES, REPEAT_EVERY } from "./types";
-import type { Category, EntryType, RecurringRule, SaveFile, Transaction } from "./types";
+import type { Category, EntryType, Quest, RecurringRule, SaveFile, Transaction } from "./types";
 
 export const STORAGE_KEY = "guild-ledger:save";
 
@@ -41,7 +41,7 @@ function isCategory(value: unknown): value is Category {
     typeof value.id === "string" &&
     typeof value.name === "string" &&
     isEntryType(value.type) &&
-    (ICON_NAMES as readonly unknown[]).includes(value.icon) &&
+    isIconName(value.icon) &&
     limitOk
   );
 }
@@ -56,6 +56,22 @@ function isTransaction(value: unknown): value is Transaction {
     typeof value.categoryId === "string" &&
     (value.note === undefined || typeof value.note === "string") &&
     (value.recurringId === undefined || typeof value.recurringId === "string")
+  );
+}
+
+function isIconName(value: unknown): boolean {
+  return (ICON_NAMES as readonly unknown[]).includes(value);
+}
+
+function isQuest(value: unknown): value is Quest {
+  return (
+    isObject(value) &&
+    typeof value.id === "string" &&
+    typeof value.name === "string" &&
+    isIconName(value.icon) &&
+    isAmount(value.targetCents) &&
+    // Nothing saved yet is fine, so 0 is allowed here.
+    (value.savedCents === 0 || isAmount(value.savedCents))
   );
 }
 
@@ -80,17 +96,21 @@ export function validateSaveFile(value: unknown): SaveFile | null {
   if (!isObject(value) || (value.version !== 1 && value.version !== 2)) return null;
 
   const { categories, transactions, logbookDays, settings } = value;
+  // Parts added after version 1 may be missing from older saves.
   const recurring = value.recurring ?? [];
+  const quests = value.quests ?? [];
   if (!Array.isArray(categories) || !categories.every(isCategory)) return null;
   if (!Array.isArray(transactions) || !transactions.every(isTransaction)) return null;
   if (!Array.isArray(logbookDays) || !logbookDays.every(isDate)) return null;
   if (!isObject(settings) || typeof settings.showRewards !== "boolean") return null;
   if (!Array.isArray(recurring) || !recurring.every(isRecurringRule)) return null;
+  if (!Array.isArray(quests) || !quests.every(isQuest)) return null;
 
   // Ids must be unique, or editing one entry would change its twin too.
   if (hasDuplicates(categories.map((c) => c.id))) return null;
   if (hasDuplicates(transactions.map((t) => t.id))) return null;
   if (hasDuplicates(recurring.map((r) => r.id))) return null;
+  if (hasDuplicates(quests.map((q) => q.id))) return null;
 
   // Every entry (and repeating entry) must point at a pouch that exists
   // and has the same type.
@@ -103,6 +123,7 @@ export function validateSaveFile(value: unknown): SaveFile | null {
     categories,
     transactions,
     recurring,
+    quests,
     logbookDays: [...new Set(logbookDays)], // one stamp per day, even if repeated
     settings: { showRewards: settings.showRewards },
   };

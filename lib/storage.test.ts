@@ -29,14 +29,28 @@ describe("validateSaveFile", () => {
   it("reads a version 1 save as version 2 with nothing repeating", () => {
     const old: Record<string, unknown> = { ...createStarterData(), version: 1 };
     delete old.recurring;
+    delete old.quests;
     const upgraded = validateSaveFile(old);
     expect(upgraded?.version).toBe(2);
     expect(upgraded?.recurring).toEqual([]);
+    expect(upgraded?.quests).toEqual([]);
   });
 
   it("accepts a repeating entry, and an entry that came from one", () => {
     const save = { ...(saveWithEntry({ recurringId: "r1" }) as object), recurring: [rule] };
     expect(validateSaveFile(save)?.recurring).toEqual([rule]);
+  });
+
+  it("accepts quests, and rejects ones with a bad icon or amount", () => {
+    const quest = { id: "q1", name: "New cloak", icon: "cloak", targetCents: 50000, savedCents: 0 };
+    const withQuest = (overrides: Record<string, unknown>) =>
+      validateSaveFile({ ...createStarterData(), quests: [{ ...quest, ...overrides }] });
+    expect(withQuest({})?.quests).toEqual([quest]);
+    expect(withQuest({ savedCents: 60000 })).not.toBeNull(); // past the goal is fine
+    expect(withQuest({ icon: "dragon" })).toBeNull();
+    expect(withQuest({ targetCents: 0 })).toBeNull();
+    expect(withQuest({ savedCents: -1 })).toBeNull();
+    expect(validateSaveFile({ ...createStarterData(), quests: [quest, quest] })).toBeNull();
   });
 
   it("rejects a repeating entry with a bad rhythm, date or pouch", () => {

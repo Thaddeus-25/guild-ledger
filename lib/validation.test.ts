@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { createStarterData } from "./starterData";
 import {
   validateCategoryInput,
+  validateQuestInput,
   validateTransactionInput,
   type CategoryInput,
   type TransactionInput,
@@ -155,5 +156,26 @@ describe("validateTransactionInput", () => {
         categoryId: "Choose a pouch.",
       },
     });
+  });
+});
+
+describe("validateQuestInput", () => {
+  it("accepts a name and a goal, trimming the name", () => {
+    expect(validateQuestInput({ name: "  New cloak ", icon: "cloak", target: "500" })).toEqual({
+      ok: true,
+      value: { name: "New cloak", icon: "cloak", targetCents: 50000 },
+    });
+  });
+
+  it("asks for a name and a goal", () => {
+    expect(validateQuestInput({ name: " ", icon: "flag", target: "" })).toEqual({
+      ok: false,
+      errors: { name: "Give the quest a name.", target: "Enter an amount." },
+    });
+  });
+
+  it("rejects a name over 40 characters", () => {
+    const result = validateQuestInput({ name: "x".repeat(41), icon: "flag", target: "5" });
+    expect(result.ok).toBe(false);
   });
 });

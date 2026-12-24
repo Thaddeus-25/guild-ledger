@@ -66,11 +66,19 @@ export default function LedgerGate({ children }: { children: React.ReactNode }) 
       <PixelPanel title="Guild Ledger has been updated">
         <p>
           Your ledger was saved by a newer version of the app than this page is showing.
-          Reload to get the new version. Your ledger is safe.
+          Reload to get the new version. Your ledger is safe, and you can download a copy
+          here if reloading doesn&apos;t help.
         </p>
         <div className={styles.actions}>
           <button type="button" className="button" onClick={() => window.location.reload()}>
             Reload
+          </button>
+          <button
+            type="button"
+            className="button button-quiet"
+            onClick={() => downloadText("guild-ledger-data.json", ledger.corruptRaw ?? "")}
+          >
+            Download my data
           </button>
         </div>
       </PixelPanel>

@@ -106,6 +106,17 @@ export interface RecurringRule {
   nextDate: string; // the next date an entry is due
 }
 
+// A Quest: a savings goal, like "Save $500 for a new cloak". The gold in
+// it is a tally you move in and out by hand; it isn't a ledger entry and
+// doesn't change a month's totals.
+export interface Quest {
+  id: string;
+  name: string;
+  icon: IconName;
+  targetCents: number; // the goal
+  savedCents: number; // put aside so far; 0 or more, and may pass the goal
+}
+
 // Everything the app stores, saved as one piece.
 export interface SaveFile {
   // 2 since repeating entries were added. Version 1 saves are still read
@@ -115,6 +126,7 @@ export interface SaveFile {
   categories: Category[];
   transactions: Transaction[];
   recurring: RecurringRule[];
+  quests: Quest[];
   logbookDays: string[]; // "YYYY-MM-DD" days when an entry was recorded
   settings: { showRewards: boolean };
 }

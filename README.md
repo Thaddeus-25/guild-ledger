@@ -9,6 +9,7 @@ A cozy pixel-art budgeting app. You run an adventurer's ledger: record the gold 
 | Ledger | Your list of income and expense entries |
 | Repeating entries | Rent, subscriptions, wages: entries the ledger adds by itself when they're due |
 | Coin Pouches | Categories, with optional monthly spending limits |
+| Quests | Savings goals: put gold aside towards something and watch the bar fill |
 | Hearth | Your account and log out, settings, backups, reset |
 | Logbook stamps / Guild rank | Optional rewards: one stamp per day you record an entry |
 
@@ -50,6 +51,12 @@ Tick **Repeat this entry** when you record something like rent, and choose how o
 - **Monthly entries keep their day.** Something on the 31st lands on the last day of shorter months.
 - **Ledger → Repeating entries** lists them. **Edit** changes the amount, pouch or note from now on; **Stop** ends it. Entries already in the ledger stay either way, and you can edit or delete any of them like a normal entry.
 - Entries added this way don't earn Logbook stamps.
+
+## Quests
+
+A quest is a savings goal, for example "A new cloak, $500". On the **Quests** tab, start one, then use **Add gold** whenever you put money aside (and **Take out** if you dip into it). The bar fills as you go, and the quest earns a trophy when it reaches its goal.
+
+Quest gold is a tally you keep by hand. It doesn't add entries to the Ledger or change a month's income, expenses or gold remaining.
 
 ## Setting up accounts
 
@@ -107,6 +114,7 @@ lib/            logic with no screen code, each file with its own .test.ts
   calendar.ts     the date picker's calendar maths (weeks start on Sunday)
   amountPad.ts    the number pad's rules (2 decimals, $1,000,000 cap)
   validation.ts   checks for the entry and pouch forms
+  quests.ts       savings goals: progress, and checking gold moved in or out
   recurring.ts    repeating entries: working out due dates and adding what's due
   split.ts        splitting one payment into several entries (the rest stays in the main pouch)
   storage.ts      checking saved data; reading the old browser ledger
@@ -130,6 +138,5 @@ docs/superpowers/ the design spec and the step-by-step build plan
 
 ## Planned for later
 
-- **Quests:** savings goals with progress, for example "Save $500 for a new cloak".
 - **Working offline:** install it as an app on your phone, open it with no signal, and sync changes later.
 - Different limits for different months, charts, and a night theme.

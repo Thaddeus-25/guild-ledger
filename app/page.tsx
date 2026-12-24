@@ -6,6 +6,7 @@ import ClerkMessage from "@/components/ClerkMessage";
 import MonthPicker from "@/components/MonthPicker";
 import PixelIcon from "@/components/PixelIcon";
 import PixelPanel from "@/components/PixelPanel";
+import QuestBar from "@/components/QuestBar";
 import RankBadge from "@/components/RankBadge";
 import SummaryCard from "@/components/SummaryCard";
 import TransactionList from "@/components/TransactionList";
@@ -90,6 +91,19 @@ export default function GuildHallPage() {
           </PixelPanel>
         )}
       </div>
+
+      {data.quests.length > 0 && (
+        <PixelPanel title="Quests">
+          {data.quests.map((quest) => (
+            <div key={quest.id} className={styles.quest}>
+              <QuestBar quest={quest} />
+            </div>
+          ))}
+          <p className={styles.more}>
+            <Link href="/quests">Add gold or start a quest</Link>
+          </p>
+        </PixelPanel>
+      )}
 
       <PixelPanel title="Recent entries">
         <TransactionList transactions={recent} showActions={false} />

@@ -2,11 +2,11 @@
 
 import { useId, useState } from "react";
 import AmountInput from "./AmountInput";
-import PixelIcon from "./PixelIcon";
+import IconPicker from "./IconPicker";
 import { newId } from "@/lib/ids";
 import { useLedger } from "@/lib/LedgerContext";
 import { centsToInput } from "@/lib/money";
-import { ICON_NAMES, type Category, type EntryType, type IconName } from "@/lib/types";
+import type { Category, EntryType, IconName } from "@/lib/types";
 import { validateCategoryInput, type CategoryErrors } from "@/lib/validation";
 import styles from "./CategoryForm.module.css";
 
@@ -96,24 +96,7 @@ export default function CategoryForm({ type, initial, onDone }: CategoryFormProp
         </div>
       )}
 
-      <fieldset className={styles.icons}>
-        <legend className="field-label">Icon</legend>
-        {ICON_NAMES.map((iconName) => (
-          <label key={iconName} className={styles.iconOption}>
-            <input
-              type="radio"
-              name={`${formId}-icon`}
-              value={iconName}
-              checked={icon === iconName}
-              onChange={() => setIcon(iconName)}
-              aria-label={iconName}
-            />
-            <span className={styles.iconTile}>
-              <PixelIcon name={iconName} />
-            </span>
-          </label>
-        ))}
-      </fieldset>
+      <IconPicker name={`${formId}-icon`} value={icon} onChange={setIcon} />
 
       <div className={styles.actions}>
         <button type="submit" className="button">

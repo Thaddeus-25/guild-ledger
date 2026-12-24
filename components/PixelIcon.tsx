@@ -1,3 +1,4 @@
+import { memo } from "react";
 import { ICON_ART, ICON_COLORS } from "@/lib/icons";
 import type { IconName } from "@/lib/types";
 
@@ -7,7 +8,7 @@ type PixelIconProps = {
   label?: string; // only for icons that mean something on their own
 };
 
-export default function PixelIcon({ name, size = 32, label }: PixelIconProps) {
+function PixelIcon({ name, size = 32, label }: PixelIconProps) {
   const rows = ICON_ART[name];
 
   return (
@@ -30,3 +31,7 @@ export default function PixelIcon({ name, size = 32, label }: PixelIconProps) {
     </svg>
   );
 }
+
+// memo: an icon is hundreds of tiny squares, so it's only redrawn when
+// its own name or size changes, not every time the page around it does.
+export default memo(PixelIcon);

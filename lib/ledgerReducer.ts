@@ -3,7 +3,8 @@
 // and returns NEW data. It never edits the old data in place.
 
 import { applyRecurring } from "./recurring";
-import type { Category, RecurringRule, SaveFile, Transaction } from "./types";
+import { questMoveBlock } from "./quests";
+import type { Category, Quest, RecurringRule, SaveFile, Transaction } from "./types";
 
 export type LedgerAction =
   | { type: "addTransaction"; transaction: Transaction; today: string }
@@ -18,6 +19,11 @@ export type LedgerAction =
   | { type: "addCategory"; category: Category }
   | { type: "updateCategory"; category: Category }
   | { type: "deleteCategory"; id: string }
+  | { type: "addQuest"; quest: Quest }
+  | { type: "updateQuest"; quest: Quest }
+  | { type: "deleteQuest"; id: string }
+  // Put gold into a quest (a positive number) or take it out (negative).
+  | { type: "moveQuestGold"; id: string; cents: number }
   | { type: "setShowRewards"; value: boolean }
   | { type: "replaceAll"; data: SaveFile };
 
@@ -118,6 +124,30 @@ export function ledgerReducer(state: SaveFile, action: LedgerAction): SaveFile {
         ...state,
         categories: state.categories.filter((c) => c.id !== action.id),
       };
+
+    case "addQuest":
+      return { ...state, quests: [...state.quests, action.quest] };
+
+    case "updateQuest":
+      return {
+        ...state,
+        quests: state.quests.map((q) => (q.id === action.quest.id ? action.quest : q)),
+      };
+
+    case "deleteQuest":
+      return { ...state, quests: state.quests.filter((q) => q.id !== action.id) };
+
+    case "moveQuestGold": {
+      const quest = state.quests.find((q) => q.id === action.id);
+      if (!quest) return state;
+      // Safety net: the page checks this first and explains why.
+      if (questMoveBlock(quest, action.cents)) return state;
+      const savedCents = quest.savedCents + action.cents;
+      return {
+        ...state,
+        quests: state.quests.map((q) => (q === quest ? { ...quest, savedCents } : q)),
+      };
+    }
 
     case "setShowRewards":
       return { ...state, settings: { ...state.settings, showRewards: action.value } };

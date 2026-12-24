@@ -46,3 +46,8 @@
 .more {
   margin-top: 12px;
 }
+
+.quest {
+  padding: 10px 0;
+  border-bottom: 2px dashed var(--parchment-dark);
+}

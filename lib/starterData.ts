@@ -17,6 +17,7 @@ export function createStarterData(): SaveFile {
     ],
     transactions: [],
     recurring: [],
+    quests: [],
     logbookDays: [],
     settings: { showRewards: true },
   };

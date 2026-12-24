@@ -3,7 +3,7 @@
 
 import { isValidDate } from "./dates";
 import { parseAmount } from "./money";
-import type { Category, EntryType, IconName, Transaction } from "./types";
+import type { Category, EntryType, IconName, Quest, Transaction } from "./types";
 
 // ---------- Coin Pouch form ----------
 
@@ -53,6 +53,34 @@ export function validateCategoryInput(
 
   if (errors.name || errors.limit) return { ok: false, errors };
   return { ok: true, value: { name, type: input.type, icon: input.icon, monthlyLimitCents } };
+}
+
+// ---------- Quest form ----------
+
+export interface QuestInput {
+  name: string;
+  icon: IconName;
+  target: string;
+}
+
+export type QuestErrors = { name?: string; target?: string };
+
+export type QuestResult =
+  | { ok: true; value: Pick<Quest, "name" | "icon" | "targetCents"> }
+  | { ok: false; errors: QuestErrors };
+
+export function validateQuestInput(input: QuestInput): QuestResult {
+  const errors: QuestErrors = {};
+  const name = input.name.trim();
+
+  if (name === "") errors.name = "Give the quest a name.";
+  else if (name.length > 40) errors.name = "Keep the name to 40 characters or fewer.";
+
+  const target = parseAmount(input.target);
+  if (!target.ok) errors.target = target.error;
+
+  if (!target.ok || errors.name) return { ok: false, errors };
+  return { ok: true, value: { name, icon: input.icon, targetCents: target.cents } };
 }
 
 // ---------- Ledger entry form ----------

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ledgerReducer } from "./ledgerReducer";
 import { createStarterData } from "./starterData";
-import type { RecurringRule, SaveFile, Transaction } from "./types";
+import type { Quest, RecurringRule, SaveFile, Transaction } from "./types";
 
 const entry: Transaction = {
   id: "t1",
@@ -176,6 +176,31 @@ describe("ledgerReducer", () => {
     it("refuses to delete a pouch a repeating entry still uses", () => {
       const noEntries = { ...withRule(), transactions: [] };
       expect(ledgerReducer(noEntries, { type: "deleteCategory", id: "provisions" })).toBe(noEntries);
+    });
+  });
+  describe("quests", () => {
+    const quest: Quest = { id: "q1", name: "New cloak", icon: "cloak", targetCents: 50000, savedCents: 0 };
+    const withQuest = (): SaveFile => ledgerReducer(createStarterData(), { type: "addQuest", quest });
+
+    it("starts, changes and deletes a quest", () => {
+      expect(withQuest().quests).toEqual([quest]);
+      const renamed = ledgerReducer(withQuest(), { type: "updateQuest", quest: { ...quest, name: "Fine cloak" } });
+      expect(renamed.quests[0].name).toBe("Fine cloak");
+      expect(ledgerReducer(withQuest(), { type: "deleteQuest", id: "q1" }).quests).toEqual([]);
+    });
+
+    it("moves gold in and out without touching the ledger", () => {
+      const added = ledgerReducer(withQuest(), { type: "moveQuestGold", id: "q1", cents: 2500 });
+      expect(added.quests[0].savedCents).toBe(2500);
+      expect(added.transactions).toEqual([]);
+      const taken = ledgerReducer(added, { type: "moveQuestGold", id: "q1", cents: -1000 });
+      expect(taken.quests[0].savedCents).toBe(1500);
+    });
+
+    it("refuses to take out more than the quest holds, or to move gold in a quest that's gone", () => {
+      const before = withQuest();
+      expect(ledgerReducer(before, { type: "moveQuestGold", id: "q1", cents: -1 })).toBe(before);
+      expect(ledgerReducer(before, { type: "moveQuestGold", id: "nope", cents: 100 })).toBe(before);
     });
   });
 });
