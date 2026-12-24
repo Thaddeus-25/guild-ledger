@@ -4,13 +4,13 @@ import Link from "next/link";
 import BarChart, { type BarRow } from "@/components/BarChart";
 import MonthPicker from "@/components/MonthPicker";
 import PixelPanel from "@/components/PixelPanel";
-import { formatMonth } from "@/lib/dates";
+import { formatMonth, monthOf, todayISO } from "@/lib/dates";
 import { useLedger } from "@/lib/LedgerContext";
 import { formatCents } from "@/lib/money";
-import { monthTrend, spendingByPouch, trendMaxCents } from "@/lib/report";
+import { monthSummary, monthTrend, spendingByPouch, trendMaxCents } from "@/lib/report";
 import styles from "./report.module.css";
 
-// /report — charts for the month chosen on the Guild Hall.
+// /report — a summary and charts for the month chosen on the Guild Hall.
 export default function ReportPage() {
   const { data, selectedMonth } = useLedger();
   const { categories, transactions } = data;
@@ -25,6 +25,10 @@ export default function ReportPage() {
     tone: "gold",
   }));
 
+  const summary = monthSummary(categories, transactions, selectedMonth);
+  // "2026-10" text sorts in date order, so >= means "this month or later".
+  const monthStillOpen = selectedMonth >= monthOf(todayISO());
+
   const trend = monthTrend(transactions, selectedMonth);
   // One scale for every month, so the bars can be compared with each other.
   const trendMax = trendMaxCents(trend);
@@ -35,6 +39,23 @@ export default function ReportPage() {
       <p className="page-subtitle">Where your gold came from and went</p>
 
       <MonthPicker />
+
+      <PixelPanel title="The month in short">
+        {summary.length > 0 ? (
+          <>
+            <ul className={styles.summary}>
+              {summary.map((line) => (
+                <li key={line}>{line}</li>
+              ))}
+            </ul>
+            {monthStillOpen && (
+              <p className="field-hint">This month isn&apos;t over yet, so these numbers can still change.</p>
+            )}
+          </>
+        ) : (
+          <p>No entries in {formatMonth(selectedMonth)}.</p>
+        )}
+      </PixelPanel>
 
       <PixelPanel title="Where the gold went">
         {spendingRows.length > 0 ? (
