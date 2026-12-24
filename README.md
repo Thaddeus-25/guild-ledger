@@ -11,7 +11,7 @@ A cozy pixel-art budgeting app. You run an adventurer's ledger: record the gold 
 | Coin Pouches | Categories, with optional monthly spending limits (and a different limit for any single month) |
 | Guild report | The month in a few sentences, then charts: spending by pouch for the month, and income against spending over six months |
 | Quests | Savings goals: put gold aside towards something and watch the bar fill |
-| Hearth | Your account and log out, settings, backups, reset |
+| Hearth | Your account and log out, settings, backups, a spreadsheet (CSV) download of your entries, reset |
 | Logbook stamps / Guild rank | Optional rewards: one stamp per day you record an entry |
 
 ## Running it
@@ -120,6 +120,7 @@ lib/            logic with no screen code, each file with its own .test.ts
   quests.ts       savings goals: progress, and checking gold moved in or out
   recurring.ts    repeating entries: working out due dates and adding what's due
   split.ts        splitting one payment into several entries (the rest stays in the main pouch)
+  csv.ts          the entries as a CSV file for spreadsheet apps
   storage.ts      checking saved data; reading the old browser ledger
   remoteStore.ts  loading and saving in Supabase (with version checks)
   saveQueue.ts    one save at a time, always the newest data

@@ -4,6 +4,7 @@ import { useState, useSyncExternalStore } from "react";
 import PixelCheckbox from "@/components/PixelCheckbox";
 import PixelPanel from "@/components/PixelPanel";
 import { useAuth } from "@/lib/AuthContext";
+import { entriesToCsv } from "@/lib/csv";
 import { todayISO } from "@/lib/dates";
 import { downloadText } from "@/lib/download";
 import { useLedger } from "@/lib/LedgerContext";
@@ -75,6 +76,19 @@ export default function HearthPage() {
   function downloadBackup() {
     downloadText(`guild-ledger-backup-${todayISO()}.json`, JSON.stringify(data, null, 2));
     setNotice({ kind: "success", text: "Backup downloaded. Keep it somewhere safe." });
+  }
+
+  function downloadSpreadsheet() {
+    if (data.transactions.length === 0) {
+      setNotice({ kind: "error", text: "There are no entries to download yet." });
+      return;
+    }
+    downloadText(
+      `guild-ledger-entries-${todayISO()}.csv`,
+      entriesToCsv(data.transactions, data.categories),
+      "text/csv;charset=utf-8",
+    );
+    setNotice({ kind: "success", text: "Entries downloaded as a spreadsheet file." });
   }
 
   async function restoreBackup(event: React.ChangeEvent<HTMLInputElement>) {
@@ -185,6 +199,16 @@ export default function HearthPage() {
           <label htmlFor="restore-file" className="button button-quiet">
             Restore from backup…
           </label>
+        </div>
+
+        <p>
+          To look at your entries in a spreadsheet app, download them as a CSV file. It lists every
+          entry, but it isn&apos;t a backup: it can&apos;t be restored here.
+        </p>
+        <div className={styles.actions}>
+          <button type="button" className="button button-quiet" onClick={downloadSpreadsheet}>
+            Download entries (CSV)
+          </button>
         </div>
       </PixelPanel>
 
