@@ -12,7 +12,7 @@ A cozy pixel-art budgeting app. You run an adventurer's ledger: record the gold 
 | Guild report | The month in a few sentences, then charts: spending by pouch for the month, and income against spending over six months |
 | Quests | Savings goals: put gold aside towards something and watch the bar fill |
 | Hearth | Your account and log out, settings, backups, a spreadsheet (CSV) download of your entries, reset |
-| Logbook stamps / Guild rank | Optional rewards: one stamp per day you record an entry |
+| Logbook stamps / Guild rank / Guild badges | Optional rewards: one stamp per day you record an entry, and eight badges for keeping records and using the ledger's tools |
 
 ## Running it
 
@@ -115,6 +115,7 @@ lib/            logic with no screen code, each file with its own .test.ts
   calendar.ts     the date picker's calendar maths (weeks start on Sunday)
   amountPad.ts    the number pad's rules (2 decimals, $1,000,000 cap)
   validation.ts   checks for the entry and pouch forms
+  badges.ts       the Guild badges, worked out from the saved data
   report.ts       the Guild report's numbers: month summary, spending by pouch, six-month trend
   theme.ts        the day / night look, remembered in the browser
   quests.ts       savings goals: progress, and checking gold moved in or out

@@ -232,10 +232,11 @@ export default function HearthPage() {
           onChange={(value) => dispatch({ type: "setShowRewards", value })}
           describedBy="rewards-help"
         >
-          Show rewards (Logbook stamps and Guild rank)
+          Show rewards (Logbook stamps, Guild rank and badges)
         </PixelCheckbox>
         <p id="rewards-help" className="field-hint">
-          Earn one stamp for each day you record an entry. Stamps never go away.
+          Earn one stamp for each day you record an entry. Stamps never go away. Badges show
+          what your ledger holds right now, so one can go away if you delete what earned it.
         </p>
       </PixelPanel>
 

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import BadgeShelf from "@/components/BadgeShelf";
 import BudgetBar from "@/components/BudgetBar";
 import ClerkMessage from "@/components/ClerkMessage";
 import MonthPicker from "@/components/MonthPicker";
@@ -11,6 +12,7 @@ import RankBadge from "@/components/RankBadge";
 import SummaryCard from "@/components/SummaryCard";
 import TransactionList from "@/components/TransactionList";
 import TreasuryChest from "@/components/TreasuryChest";
+import { badgesFor } from "@/lib/badges";
 import { monthTotals, monthTransactions, pouchUsage, unlimitedSpending } from "@/lib/budget";
 import { chestState } from "@/lib/chest";
 import { clerkMessage } from "@/lib/clerk";
@@ -119,6 +121,8 @@ export default function GuildHallPage() {
           </p>
         )}
       </PixelPanel>
+
+      {data.settings.showRewards && <BadgeShelf badges={badgesFor(data)} />}
     </>
   );
 }
